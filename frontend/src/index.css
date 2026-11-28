@@ -412,6 +412,19 @@
         margin-bottom: 1em;
     }
 
+    /* Reading-view-only line wrapping. Deliberately NOT added to the shared editor/reader rules
+       above: re-balancing while a writer types makes lines jump around, so `#textEditor` and
+       `.tiptap-content` must never receive these. `.blog-page-content` is the published article
+       and the article preview. */
+    .blog-page-content h2,
+    .blog-page-content h3 {
+        text-wrap: balance;
+    }
+
+    .blog-page-content p {
+        text-wrap: pretty;
+    }
+
     /* Links — classic blue, underlined and a touch smaller so they clearly read as links. */
     #textEditor a, .blog-page-content a, .tiptap-content-area .ProseMirror a {
         color: #3b82f6;
@@ -3124,6 +3137,7 @@
         color: rgb(var(--c-black));
         letter-spacing: -0.01em;
         margin-bottom: 8px;
+        text-wrap: balance;
         transition: color 0.15s ease;
         display: -webkit-box;
         -webkit-line-clamp: 2;
