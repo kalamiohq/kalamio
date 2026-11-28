@@ -144,7 +144,11 @@ docker-compose.yml local development services
    squash-merged, so the title becomes the commit on `main`. If the PR has a
    single commit, that commit's message has to follow the format too.
 3. Fill in the pull request template: what changed, why, and how you tested it.
-   Add screenshots or a short video for UI changes.
+   If the PR changes how anything looks, add a screenshot of the same screen before
+   and after the change (or one short video that shows both), for phone and desktop
+   if both changed. The `PR screenshots · UI changes` check fails until they're in the
+   description. If the PR changes UI code but nothing looks different, tick
+   **No visible change** in the template instead.
 4. Make sure:
    - the CLA check (`license/cla`) is green (sign as its comment explains if it isn't,
      or comment `recheck` to run it again),

@@ -17,7 +17,21 @@ Closes #<!-- issue number -->
 
 ## Screenshots
 
-<!-- For UI changes: before/after screenshots or a short video. Delete this section otherwise. -->
+<!--
+Required if the PR changes how anything looks. Drag a screenshot of the same screen before and
+after your change into the lines below, or add one short video that shows both. If it changes
+both phone and desktop, show both. A check fails until they're here, and editing this
+description runs it again.
+
+If the PR changes UI code but nothing looks different, tick the box instead.
+Not touching the frontend? Delete this section.
+-->
+
+**Before:**
+
+**After:**
+
+- [ ] No visible change: this PR changes UI code, but nothing looks different
 
 ## Checklist
 
