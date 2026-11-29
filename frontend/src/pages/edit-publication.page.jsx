@@ -1,7 +1,7 @@
 import api from "../common/api";
 import usePageTitle from "../common/usePageTitle";
 import { useContext, useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import AnimationWrapper from "../common/page-animation";
 import { UserContext } from "../App";
 import Icon from "../components/Icon";
@@ -48,6 +48,7 @@ const EditPublicationPage = () => {
     const [deleteTarget, setDeleteTarget] = useState(null);
 
     useEffect(() => {
+        if (!access_token) return; // signed out or still loading: nothing to fetch yet
         api.post("/publication/get", { slug })
             .then(({ data }) => {
                 const pub = data.publication;
@@ -66,7 +67,7 @@ const EditPublicationPage = () => {
                 toast.error("Failed to load publication");
                 navigate("/dashboard/publications");
             });
-    }, [slug, navigate]);
+    }, [slug, navigate, access_token]);
 
     const handleAddTag = (e) => {
         if (e.key === "Enter" || e.key === ",") {
@@ -181,8 +182,11 @@ const EditPublicationPage = () => {
         }
     };
 
+    // null means signed out; undefined means the session is still loading from storage.
+    if (access_token === null) {
+        return <Navigate to="/signin" replace />;
+    }
     if (!access_token) {
-        navigate("/signin");
         return null;
     }
 
