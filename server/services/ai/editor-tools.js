@@ -142,13 +142,18 @@ export const findWholeText = (haystack, needle, from = 0) => {
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Markup = a supported tag, any closing tag, or a tag with attributes. Prose like "use <title> here"
+// stays text; "<script>…</script>" / "<img src=…>" go through the sanitizer (and come out empty).
+// Every repeat stops at the next "<" ([^<>]) and no two quantifiers overlap, so this stays linear on
+// hostile input like "<a" + "\t".repeat(20000) — the old `\s+[^>]*` / `[^>]*` forms were quadratic.
+const MARKUP = /<\/?(p|h[1-6]|ul|ol|li|blockquote|strong|em|b|i|u|s|code|pre|a|br|hr)\b[^<>]*>|<\/[a-z][\w-]*\s*>|<[a-z][\w-]*\s[^<>]*=/i;
+
+/** Whether proposal content is HTML (sanitized as is) rather than plain text (turned into paragraphs). */
+export const looksLikeMarkup = (raw) => MARKUP.test(raw);
+
 /** Allowlist-sanitize proposal HTML. Plain text (no tags) becomes paragraphs. */
 export const sanitizeProposalHtml = (raw) => {
-    // Markup = a supported tag, any closing tag, or a tag with attributes. Prose like "use <title> here"
-    // stays text; "<script>…</script>" / "<img src=…>" go through the sanitizer (and come out empty).
-    // Every repeat stops at the next "<" ([^<>]) and no two quantifiers overlap, so this stays linear on
-    // hostile input like "<a" + "\t".repeat(20000) — the old `\s+[^>]*` / `[^>]*` forms were quadratic.
-    const html = /<\/?(p|h[1-6]|ul|ol|li|blockquote|strong|em|b|i|u|s|code|pre|a|br|hr)\b[^<>]*>|<\/[a-z][\w-]*\s*>|<[a-z][\w-]*\s[^<>]*=/i.test(raw)
+    const html = looksLikeMarkup(raw)
         ? raw
         : raw.trim().split(/\n{2,}/).map(p => `<p>${escapeHtml(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
     return sanitizeHtml(html, {
