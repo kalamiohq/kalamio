@@ -316,9 +316,10 @@ const TextPostCard = ({ content, author, onEdit }) => {
 
             {/* Actions */}
             <div className="feed-card__actions">
-                <button onClick={handleLike} className={`feed-card__action${isLiked ? " feed-card__action--like" : ""}`}>
+                <button onClick={handleLike} aria-pressed={isLiked} className={`feed-card__action${isLiked ? " feed-card__action--like" : ""}`}>
                     <Icon name={isLiked ? "favorite" : "favorite_border"} />
-                    <span>{total_likes > 0 ? formatCount(total_likes) : "0"}</span>
+                    <span className="sr-only">Like</span>
+                    {total_likes > 0 && <span>{formatCount(total_likes)}</span>}
                 </button>
                 <button 
                     onClick={(e) => {
@@ -330,7 +331,8 @@ const TextPostCard = ({ content, author, onEdit }) => {
                     className="feed-card__action"
                 >
                     <Icon name="chat_bubble_outline" />
-                    <span>{commentsCount > 0 ? commentsCount : "0"}</span>
+                    <span className="sr-only">Comment</span>
+                    {commentsCount > 0 && <span>{commentsCount}</span>}
                 </button>
                 <button
                     type="button"
