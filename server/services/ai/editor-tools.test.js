@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toolCallToProposal, finalizeProposal, sanitizeProposalHtml, htmlToText, proposalToToolInput } from './editor-tools.js'
+import { toolCallToProposal, finalizeProposal, sanitizeProposalHtml, looksLikeMarkup, htmlToText, proposalToToolInput } from './editor-tools.js'
 
 const article = { outline: [{ text: 'Intro', level: 2 }, { text: 'Results', level: 3 }], selection: { text: 'old words' } }
 
@@ -65,10 +65,19 @@ describe('content sanitizing', () => {
     ['"<p" + 19990 spaces', '<p' + ' '.repeat(19990)],
     ['"<x " + 19990 "a"s', '<x ' + 'a'.repeat(19990)],
   ])('stays linear on hostile input at the 20k limit (%s)', (_, input) => {
-    const start = performance.now()
-    sanitizeProposalHtml(input)
-    // The quadratic regex took ~300–450 ms here; linear is well under 1 ms (+ sanitizer time).
-    expect(performance.now() - start).toBeLessThan(100)
+    // Times only the markup check, the part that can go quadratic: an old-style `\s+[^>]*` / `[^>]*`
+    // regex takes 200–450 ms on these inputs, and this one well under 1 ms. The sanitizer itself isn't
+    // timed: on entity-heavy text it takes 10–20 ms locally and several times that on a slow CI runner,
+    // which made a 100 ms budget for the whole function flaky. The fastest of 3 runs ignores a one-off
+    // pause (GC, a busy runner); a quadratic regex is slow on every run.
+    let fastest = Infinity
+    for (let i = 0; i < 3; i++) {
+      const start = performance.now()
+      looksLikeMarkup(input)
+      fastest = Math.min(fastest, performance.now() - start)
+    }
+    expect(fastest).toBeLessThan(50)
+    expect(sanitizeProposalHtml(input)).toMatch(/^<p>&lt;/)                    // treated as text and escaped
   })
 
   it('extracts readable text for the guardrails', () => {
