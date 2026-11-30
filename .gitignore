@@ -16,3 +16,6 @@ Thumbs.db
 .vscode/
 .idea/
 ARCHITECTURE.md
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
