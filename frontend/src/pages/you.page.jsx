@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import usePageTitle from "../common/usePageTitle";
 import { UserContext } from "../App";
 import { ThemeContext } from "../App";
@@ -43,10 +43,12 @@ const YouPage = () => {
     const { data: notificationData } = useNewNotification();
     const new_notification_available = notificationData?.new_notification_available;
     const { theme, setTheme } = useContext(ThemeContext);
-    const navigate = useNavigate();
 
+    // null means signed out; undefined means the session is still loading from storage.
+    if (access_token === null) {
+        return <Navigate to="/signin" replace />;
+    }
     if (!access_token) {
-        navigate("/signin", { replace: true });
         return null;
     }
 
