@@ -59,6 +59,7 @@ const EditProfile = () => {
         api.post("/get-profile", { username: userAuth.username })
         .then(({data}) => {
             setProfile(data);
+            setCharactersLeft(bioLimit - (data.personal_info.bio || "").length);
             setLoading(false);
         })
         .catch(err => {
@@ -417,7 +418,7 @@ const EditProfile = () => {
 
                             <textarea name="bio" maxLength={bioLimit} defaultValue={bio} className="input-box h-64 lg:h-40 resize-none leading-7 mt-5 pl-5 placeholder:text-dark-grey" placeholder="Bio" onChange={handleCharacterChange}></textarea>
 
-                            <p className="mt-1 text-dark-grey text-sm">{ charactersLeft } CharactersLeft</p>
+                            <p className="mt-1 text-dark-grey text-sm">{ charactersLeft } { charactersLeft === 1 ? "character" : "characters" } left</p>
 
                             <p className="my-6 text-dark-grey">Add your social handles below</p>
 
