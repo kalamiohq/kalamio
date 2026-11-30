@@ -124,9 +124,8 @@ cd server && npm test
 
 - **Match the file you're in.** There's no Prettier. Most code uses 4-space indentation, some files use
   2, and quote and semicolon style varies from file to file. Don't reformat lines you aren't changing.
-- **Keep each file's line endings.** Nearly every file uses LF; `frontend/src/index.css` uses CRLF.
-  Don't convert either way, even though `.editorconfig` says `crlf`: a converted file shows every line
-  as changed.
+- **Use LF line endings.** Write new files with LF, and don't change the line endings of a file you
+  edit: a converted file shows every line as changed.
 - JavaScript ES modules on both sides, no TypeScript. Tests sit next to the code as `*.test.js` or
   `*.test.jsx`. Add or update them when behaviour changes.
 - Many comments record why code is the way it is, often a bug it fixed. Read them before you change
