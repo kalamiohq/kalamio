@@ -12,4 +12,5 @@ export const handlers = [
     return HttpResponse.json({ likedBlogs: blog_ids ?? [] })
   }),
   http.post(`${API}/like-blog`, () => HttpResponse.json({ liked_by_user: true })),
+  http.get(`${API}/new-notification`, () => HttpResponse.json({ new_notification_available: false })),
 ]
