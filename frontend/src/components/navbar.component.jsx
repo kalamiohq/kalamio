@@ -4,6 +4,7 @@ import { ThemeContext, UserContext } from "../App";
 import Logo from "./Logo";
 import UserNavigationPanel from "./user-navigation.component";
 import { storeInSession } from "../common/session";
+import { applyTheme } from "../common/theme";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { useNewNotification, useUnreadMessages } from "../hooks/queries";
@@ -44,11 +45,7 @@ const Navbar = () => {
 
     const changeTheme = () => {
         const newTheme = theme === "light" ? "dark" : "light";
-        if (newTheme === "light") {
-            document.documentElement.setAttribute("data-theme", "light");
-        } else {
-            document.documentElement.removeAttribute("data-theme");
-        }
+        applyTheme(newTheme);
         setTheme(newTheme);
         storeInSession("theme", newTheme);
     }

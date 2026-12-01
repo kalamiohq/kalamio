@@ -14,6 +14,7 @@ import {
 } from "framer-motion";
 import { ThemeContext, UserContext } from "../App";
 import { storeInSession } from "../common/session";
+import { applyTheme } from "../common/theme";
 import { useSeo } from "../common/useSeo";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
@@ -189,11 +190,7 @@ const LandingPage = () => {
 
     const toggleTheme = () => {
         const newTheme = theme === "light" ? "dark" : "light";
-        if (newTheme === "light") {
-            document.documentElement.setAttribute("data-theme", "light");
-        } else {
-            document.documentElement.removeAttribute("data-theme");
-        }
+        applyTheme(newTheme);
         setTheme(newTheme);
         storeInSession("theme", newTheme);
     };

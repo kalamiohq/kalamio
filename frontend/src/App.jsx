@@ -4,6 +4,7 @@ import ScrollToTop from "./components/scroll-to-top.component";
 import { createContext, useEffect, useState, lazy, Suspense } from "react";
 import { useQueryClient } from '@tanstack/react-query';
 import { lookInSession } from "./common/session";
+import { applyTheme } from "./common/theme";
 import { disconnectSocket } from "./common/socket";
 import { Toaster } from 'react-hot-toast';
 import Loader from "./components/loader.component";
@@ -76,11 +77,7 @@ const App = () => {
         // Restore saved theme (dark = default/no attr, light = explicit)
         let savedTheme = lookInSession("theme") || "dark";
         document.documentElement.classList.add("no-transition");
-        if (savedTheme === "light") {
-            document.documentElement.setAttribute("data-theme", "light");
-        } else {
-            document.documentElement.removeAttribute("data-theme");
-        }
+        applyTheme(savedTheme);
         setTheme(savedTheme);
 
         // Re-enable transitions after first paint
