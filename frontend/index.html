@@ -54,6 +54,9 @@
         opacity: 1;
         transition: opacity 0.4s ease, transform 0.4s ease;
       }
+      html[data-theme="light"] #splash {
+        background: #FCFCFA;
+      }
       #splash.splash-hide {
         opacity: 0;
         pointer-events: none;
@@ -78,11 +81,17 @@
         meta.content = 'noindex, nofollow';
         document.getElementsByTagName('head')[0].appendChild(meta);
       }
-      // Apply saved theme to <html> before first paint so splash bg matches
+      // Apply saved theme to <html> before first paint so the splash bg and the
+      // browser bar match. The app stores the theme as plain text in localStorage
+      // (common/session.jsx), so don't JSON.parse it. Dark is the default (no
+      // attribute). Keep colours in sync with common/theme.js.
       (function() {
         try {
-          var t = JSON.parse(sessionStorage.getItem('theme') || '""');
-          if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+          if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', '#FCFCFA');
+          }
         } catch(e) {}
       })();
     </script>

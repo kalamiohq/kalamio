@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { ThemeContext, UserContext } from "../App";
 import { storeInSession, removeFromSession } from "../common/session";
+import { applyTheme } from "../common/theme";
 import { revokeSessionOnServer } from "../common/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
@@ -92,11 +93,7 @@ const LeftSidebar = () => {
 
     const changeTheme = () => {
         const newTheme = theme === "light" ? "dark" : "light";
-        if (newTheme === "light") {
-            document.documentElement.setAttribute("data-theme", "light");
-        } else {
-            document.documentElement.removeAttribute("data-theme");
-        }
+        applyTheme(newTheme);
         setTheme(newTheme);
         storeInSession("theme", newTheme);
     };

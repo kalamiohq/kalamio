@@ -4,6 +4,7 @@ import usePageTitle from "../common/usePageTitle";
 import { UserContext } from "../App";
 import { ThemeContext } from "../App";
 import { removeFromSession, storeInSession } from "../common/session";
+import { applyTheme } from "../common/theme";
 import { revokeSessionOnServer } from "../common/api";
 import AnimationWrapper from "../common/page-animation";
 import Icon from "../components/Icon";
@@ -60,11 +61,7 @@ const YouPage = () => {
 
     const changeTheme = () => {
         const newTheme = theme === "light" ? "dark" : "light";
-        if (newTheme === "light") {
-            document.documentElement.setAttribute("data-theme", "light");
-        } else {
-            document.documentElement.removeAttribute("data-theme");
-        }
+        applyTheme(newTheme);
         setTheme(newTheme);
         storeInSession("theme", newTheme);
     };
