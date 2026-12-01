@@ -415,7 +415,7 @@ const BlogPage = () => {
                             <div ref={articleRef}>
                                 <ReadingProgress targetRef={articleRef} contentRef={contentRef} resetKey={blog_id} content={content} />
                                 <div className="max-w-[720px] mx-auto mt-4 md:mt-8">
-                                    <h1 className="text-4xl md:text-5xl font-extrabold font-inter leading-tight md:leading-[1.1] text-black mb-4 tracking-tight">
+                                    <h1 className="text-4xl md:text-5xl font-extrabold font-inter leading-tight md:leading-[1.1] text-black mb-4 tracking-tight text-balance">
                                         {/* Inline + align-middle keeps the icon vertically centered on the title's first
                                             line (symmetric); later lines wrap full-width beneath it. */}
                                         <button
