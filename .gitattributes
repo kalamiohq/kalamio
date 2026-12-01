@@ -1,0 +1,15 @@
+# Text files use LF line endings, in the repository and in every checkout, on every operating
+# system. Without this, a Windows clone can turn every line of a file into a change.
+# .editorconfig sets the same for editors.
+* text=auto eol=lf
+
+# Binary files are never converted or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

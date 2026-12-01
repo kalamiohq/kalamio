@@ -1,7 +1,7 @@
 import api from "../common/api";
 import usePageTitle from "../common/usePageTitle";
 import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import AnimationWrapper from "../common/page-animation";
 import { UserContext } from "../App";
 import Icon from "../components/Icon";
@@ -132,8 +132,11 @@ const CreatePublicationPage = () => {
         }
     };
 
+    // null means signed out; undefined means the session is still loading from storage.
+    if (access_token === null) {
+        return <Navigate to="/signin" replace />;
+    }
     if (!access_token) {
-        navigate("/signin");
         return null;
     }
 

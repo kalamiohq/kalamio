@@ -1,0 +1,62 @@
+name: PR screenshots
+
+# Community PRs that change the UI have to show it: a before and an after screenshot (or a short
+# video) in the description, so a reviewer can see the change without running the branch. A PR
+# that touches UI files without changing how anything looks passes by ticking "No visible change"
+# in the PR template. PRs from the team and from bots are skipped. The logic is in
+# .github/scripts/pr-screenshots.js.
+#
+# pull_request_target so it also runs on PRs from forks without a maintainer approving the run,
+# and runs again when the description is edited. That's safe here: the job checks out only
+# .github/scripts from main and never checks out or runs PR code. The description reaches the
+# script as an environment variable, never as a ${{ }} expression inside a run: block. The
+# workflow always runs from main, so edits to it (or to the script) take effect after they're
+# merged.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  screenshots:
+    name: PR screenshots · UI changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the script from main
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Check the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ "$AUTHOR_TYPE" = "Bot" ]; then
+            echo "PR from a bot, nothing to check."
+            exit 0
+          fi
+          # Repo permission rather than author_association, because a private org member shows
+          # up there as CONTRIBUTOR (same as pr-labels.yml).
+          permission=$(gh api "repos/$REPO/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || echo none)
+          case "$permission" in
+            admin|maintain|write)
+              echo "$AUTHOR is on the team ($permission access), nothing to check."
+              exit 0 ;;
+          esac
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > "$RUNNER_TEMP/changed-files.txt"
+          CHANGED_FILES="$RUNNER_TEMP/changed-files.txt" node .github/scripts/pr-screenshots.js
