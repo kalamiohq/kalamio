@@ -165,17 +165,17 @@ const ProfilePage = () => {
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="article" className="text-black text-xl" />
                             <p className="text-black font-semibold text-sm">{total_posts.toLocaleString()}</p>
-                            <span className="text-dark-grey text-sm">Articles</span>
+                            <span className="text-dark-grey text-sm">{total_posts === 1 ? "Article" : "Articles"}</span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="visibility" className="text-black text-xl" />
                             <span className="font-semibold">{total_reads.toLocaleString()}</span>
-                            <span className="text-dark-grey text-sm">Reads</span>
+                            <span className="text-dark-grey text-sm">{total_reads === 1 ? "Read" : "Reads"}</span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="group" className="text-black text-xl" />
                             <span className="font-semibold">{displayFollowers.toLocaleString()}</span>
-                            <span className="text-dark-grey text-sm">Followers</span>
+                            <span className="text-dark-grey text-sm">{displayFollowers === 1 ? "Follower" : "Followers"}</span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="person_add" className="text-black text-xl" />
