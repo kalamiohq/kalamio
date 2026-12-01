@@ -95,4 +95,19 @@ describe("profile page RSS feed", () => {
     await waitFor(() => expect(screen.getByText("@ada")).toBeInTheDocument());
     expect(rssLink()).toBeNull();
   });
+  it("displays singular and plural profile stat labels correctly", async () => {
+  renderProfile(publicProfile);
+
+  await waitFor(() => {
+    expect(screen.getByText("@ada")).toBeInTheDocument();
+  });
+
+  expect(screen.getByText("Article")).toBeInTheDocument();
+  expect(screen.getByText("Reads")).toBeInTheDocument();
+  expect(screen.getByText("Followers")).toBeInTheDocument();
+
+  expect(screen.queryByText("Articles")).not.toBeInTheDocument();
+  expect(screen.queryByText("Read")).not.toBeInTheDocument();
+  expect(screen.queryByText("Follower")).not.toBeInTheDocument();
+});
 });
