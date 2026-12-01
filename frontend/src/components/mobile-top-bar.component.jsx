@@ -112,18 +112,28 @@ const MobileTopBar = () => {
                         </Link>
                     )}
 
-                    {/* Right: Notification + Search (Hidden on sub-pages) */}
+                    {/* Right: Notifications or Sign in + Search (Hidden on sub-pages) */}
                     {!isSubPage && (
                         <div className="mobile-top-bar__actions">
-                            <Link
-                                to={access_token ? "/dashboard/notifications" : "/signin"}
-                                className="mobile-top-bar__icon-btn relative"
-                            >
-                                <Icon name="notifications" className="text-2xl" />
-                                {access_token && new_notification_available && (
-                                    <span className="notification-badge !w-2 !h-2"></span>
-                                )}
-                            </Link>
+                            {access_token ? (
+                                <Link
+                                    to="/dashboard/notifications"
+                                    className="mobile-top-bar__icon-btn relative"
+                                    aria-label="Notifications"
+                                >
+                                    <Icon name="notifications" className="text-2xl" />
+                                    {new_notification_available && (
+                                        <span className="notification-badge !w-2 !h-2"></span>
+                                    )}
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/signin"
+                                    className="btn-dark !py-1.5 !px-3.5 !text-base mr-1"
+                                >
+                                    Sign in
+                                </Link>
+                            )}
                             <button
                                 className="mobile-top-bar__icon-btn"
                                 onClick={() => setSearchOpen(true)}
