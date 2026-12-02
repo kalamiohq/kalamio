@@ -1,5 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { estimateReadTime } from '../../common/read-time';
+import {
+  analyzeReadTime,
+  estimateReadTime,
+} from '../../common/read-time';
 
 const EditorStats = ({ editor, className = 'editor-stats' }) => {
   const [stats, setStats] = useState({ words: 0, chars: 0, readingTime: null });
@@ -21,23 +24,26 @@ const EditorStats = ({ editor, className = 'editor-stats' }) => {
   // would disagree with it (it can't see images, code weighting or captions).
   // It walks the whole doc, so it's debounced instead of running per keystroke.
   const scheduleReadTime = useCallback(() => {
-    if (!editor) return;
-    clearTimeout(readTimeTimer.current);
-   readTimeTimer.current = setTimeout(() => {
-  try {
-    const words = editor.storage.characterCount?.words() ?? 0;
+  if (!editor) return;
 
-    setStats(prev => ({
-      ...prev,
-      readingTime: words > 0
-        ? estimateReadTime(editor.getJSON())
-        : null,
-    }));
-  } catch {
-    // Editor may have been torn down before the timer fired
-  }
-}, 250);
-  }, [editor]);
+  clearTimeout(readTimeTimer.current);
+
+  readTimeTimer.current = setTimeout(() => {
+    try {
+      const content = editor.getJSON();
+      const { seconds } = analyzeReadTime(content);
+
+      setStats(prev => ({
+        ...prev,
+        readingTime: seconds > 0
+          ? estimateReadTime(content)
+          : null,
+      }));
+    } catch {
+      // Editor may have been torn down before the timer fired
+    }
+  }, 250);
+}, [editor]);
 
   useEffect(() => {
     if (!editor) return;
@@ -68,17 +74,17 @@ const EditorStats = ({ editor, className = 'editor-stats' }) => {
 
   return (
   <div className={className}>
-    <span>{words} {words === 1 ? 'word' : 'words'}</span>
+   <span>{words} {words === 1 ? 'word' : 'words'}</span>
 
-    {words > 0 && readingTime !== null && (
-      <>
-        <span className="editor-stats__dot">·</span>
-        <span>{readingTime} min read</span>
-      </>
-    )}
-
+{readingTime !== null && (
+  <>
     <span className="editor-stats__dot">·</span>
-    <span>{chars} {chars === 1 ? 'character' : 'characters'}</span>
+    <span>{readingTime} min read</span>
+  </>
+)}
+
+<span className="editor-stats__dot">·</span>
+<span>{chars} {chars === 1 ? 'character' : 'characters'}</span>
   </div>
 );
 };
