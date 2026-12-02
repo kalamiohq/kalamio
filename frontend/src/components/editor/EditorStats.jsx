@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { estimateReadTime } from '../../common/read-time';
 
 const EditorStats = ({ editor, className = 'editor-stats' }) => {
-  const [stats, setStats] = useState({ words: 0, chars: 0, readingTime: 1 });
+  const [stats, setStats] = useState({ words: 0, chars: 0, readingTime: null });
   const readTimeTimer = useRef(null);
 
   const updateCounts = useCallback(() => {
@@ -23,13 +23,20 @@ const EditorStats = ({ editor, className = 'editor-stats' }) => {
   const scheduleReadTime = useCallback(() => {
     if (!editor) return;
     clearTimeout(readTimeTimer.current);
-    readTimeTimer.current = setTimeout(() => {
-      try {
-        setStats(prev => ({ ...prev, readingTime: estimateReadTime(editor.getJSON()) }));
-      } catch {
-        // Editor may have been torn down before the timer fired
-      }
-    }, 250);
+   readTimeTimer.current = setTimeout(() => {
+  try {
+    const words = editor.storage.characterCount?.words() ?? 0;
+
+    setStats(prev => ({
+      ...prev,
+      readingTime: words > 0
+        ? estimateReadTime(editor.getJSON())
+        : null,
+    }));
+  } catch {
+    // Editor may have been torn down before the timer fired
+  }
+}, 250);
   }, [editor]);
 
   useEffect(() => {
@@ -60,14 +67,20 @@ const EditorStats = ({ editor, className = 'editor-stats' }) => {
   const { words, chars, readingTime } = stats;
 
   return (
-    <div className={className}>
-      <span>{words} {words === 1 ? 'word' : 'words'}</span>
-      <span className="editor-stats__dot">·</span>
-      <span>{readingTime} min read</span>
-      <span className="editor-stats__dot">·</span>
-      <span>{chars} {chars === 1 ? 'character' : 'characters'}</span>
-    </div>
-  );
+  <div className={className}>
+    <span>{words} {words === 1 ? 'word' : 'words'}</span>
+
+    {words > 0 && readingTime !== null && (
+      <>
+        <span className="editor-stats__dot">·</span>
+        <span>{readingTime} min read</span>
+      </>
+    )}
+
+    <span className="editor-stats__dot">·</span>
+    <span>{chars} {chars === 1 ? 'character' : 'characters'}</span>
+  </div>
+);
 };
 
 export default EditorStats;
