@@ -443,36 +443,39 @@ const BlogPage = () => {
                                         </div>
                                     )}
 
-                                    <div className="flex items-center gap-4 mb-6">
+                                    <div className="flex items-start sm:items-center gap-4 mb-6">
                                         <Link to={`/user/${author_username}`} className="flex-none">
                                             <Avatar src={profile_img} alt={fullname} size={48} />
                                         </Link>
-                                        <div className="flex flex-col">
-                                            <div className="flex items-center gap-3">
-                                                <Link to={`/user/${author_username}`} className="font-semibold text-black capitalize hover:underline">
-                                                    {fullname}
+                                        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:self-stretch gap-1.5 sm:gap-4">
+                                            <div className="flex flex-col min-w-0">
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                    <Link to={`/user/${author_username}`} className="font-semibold text-black capitalize hover:underline">
+                                                        {fullname}
+                                                    </Link>
+                                                    {!isDraft && blog.author._id && (
+                                                        <FollowButton targetUserId={blog.author._id} size="sm" />
+                                                    )}
+                                                </div>
+                                                <Link to={`/user/${author_username}`} className="text-dark-grey text-sm hover:text-black transition-colors w-fit">
+                                                    @{author_username}
                                                 </Link>
-                                                {!isDraft && blog.author._id && (
-                                                    <FollowButton targetUserId={blog.author._id} size="sm" />
+                                                {publication && (
+                                                    <p className="text-dark-grey text-sm mt-0.5">
+                                                        Published in{" "}
+                                                        <Link to={`/publication/${publication.slug}`} className="text-black hover:underline transition-colors font-medium">
+                                                            {publication.title}
+                                                        </Link>
+                                                    </p>
                                                 )}
                                             </div>
-                                            <Link to={`/user/${author_username}`} className="text-dark-grey text-sm hover:text-black transition-colors w-fit">
-                                                @{author_username}
-                                            </Link>
-                                            {publication && (
-                                                <p className="text-dark-grey text-sm mt-0.5 flex items-center gap-1.5">
-                                                    <span>Published in</span>
-                                                    <Link to={`/publication/${publication.slug}`} className="text-black hover:underline transition-colors font-medium">
-                                                        {publication.title}
-                                                    </Link>
-                                                </p>
-                                            )}
-                                        </div>
 
-                                        {/* Published date + read time — pinned to the right of the author row */}
-                                        <div className="text-dark-grey text-sm whitespace-nowrap ml-auto self-start flex flex-col items-end gap-0.5">
-                                            <span>{isDraft ? "Draft" : getRelativeTime(publishedAt)}</span>
-                                            <span>{readMinutes} min read</span>
+                                            {/* Published date + read time — under author info on small screens, pinned to the right on desktop */}
+                                            <div className="text-dark-grey text-sm flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:whitespace-nowrap sm:ml-auto sm:self-start sm:flex-col sm:items-end sm:gap-0.5">
+                                                <span>{isDraft ? "Draft" : getRelativeTime(publishedAt)}</span>
+                                                <span className="sm:hidden" aria-hidden="true">·</span>
+                                                <span>{readMinutes} min read</span>
+                                            </div>
                                         </div>
                                     </div>
 
