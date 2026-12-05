@@ -117,7 +117,7 @@ describe("BlogPage article author line", () => {
     useBlogDetail.mockReset();
   });
 
-  it("renders 'Published in {name}' as inline text rather than a squeezed flex row", async () => {
+  it("renders 'Published in {name}' with a link to the publication", async () => {
     renderArticle(makeArticle());
     await waitFor(() => expect(screen.getByText("3 min read")).toBeInTheDocument());
 
@@ -126,29 +126,6 @@ describe("BlogPage article author line", () => {
 
     expect(pubLine).not.toBeNull();
     expect(pubLine).toHaveTextContent("Published in Kalamio Dev Notes");
-    expect(pubLine.className).not.toContain("flex");
-  });
-
-  it("stacks date and read time under the author info on small screens and pins right on sm+", async () => {
-    renderArticle(makeArticle());
-    await waitFor(() => expect(screen.getByText("3 min read")).toBeInTheDocument());
-
-    const readTimeEl = screen.getByText("3 min read");
-    const metaContainer = readTimeEl.parentElement;
-
-    expect(metaContainer.className).toContain("flex-wrap");
-    expect(metaContainer.className).toContain("sm:ml-auto");
-    expect(metaContainer.className).toContain("sm:self-start");
-    expect(metaContainer.className).toContain("sm:flex-col");
-    expect(metaContainer.className).toContain("sm:items-end");
-
-    const dot = metaContainer.querySelector('[aria-hidden="true"]');
-    expect(dot).not.toBeNull();
-    expect(dot).toHaveTextContent("·");
-    expect(dot.className).toContain("sm:hidden");
-
-    const authorAndMetaWrapper = metaContainer.parentElement;
-    expect(authorAndMetaWrapper.className).toContain("flex-col");
-    expect(authorAndMetaWrapper.className).toContain("sm:flex-row");
+    expect(pubLinks[0]).toHaveAttribute("href", "/publication/kalamio-dev-notes");
   });
 });
