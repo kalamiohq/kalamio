@@ -112,7 +112,7 @@ const BlogPostCard = ({ content, author }) => {
             {/* ── Content: Title + Description + Tags (left) | Thumbnail (right) ── */}
             <Link to={`/blog/${id}`} className="feed-card__body">
                 <div className="feed-card__text">
-                    <div className="feed-card__title">{title}</div>
+                    <h2 className="feed-card__title">{title}</h2>
                     <p className="feed-card__description">{des}</p>
 
                     {/* Tags inside text column */}

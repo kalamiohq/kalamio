@@ -578,9 +578,9 @@ const BlogPage = () => {
                         {
                             similarBlogs != null && similarBlogs.length ?
                                 <>
-                                    <h1 className="text-2xl mt-14 mb-10 font-semibold flex items-center gap-2">
+                                    <h2 className="text-2xl mt-14 mb-10 font-semibold flex items-center gap-2">
                                         Similar Blogs
-                                    </h1>
+                                    </h2>
 
                                     {
                                         similarBlogs.map((blog, i) => {

@@ -155,6 +155,7 @@ const HomePage = () => {
   return (
     <AnimationWrapper>
       <div className="home-layout">
+        <h1 className="sr-only">Home</h1>
 
         {/* ── Main Feed Column ──────────────────── */}
         <div className="home-feed">

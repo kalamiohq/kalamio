@@ -33,9 +33,9 @@ const WhoToFollow = () => {
     return (
         <div className="home-sidebar__section">
             <div className="home-sidebar__header">
-                <div className="home-sidebar__title">
+                <h2 className="home-sidebar__title">
                     Who to follow
-                </div>
+                </h2>
                 <span className="home-sidebar__view-all">View all</span>
             </div>
 

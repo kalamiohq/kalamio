@@ -48,9 +48,9 @@ const RightSidebar = ({ onTrendingClick }) => {
       {/* Trending Now */}
       <div className="home-sidebar__section">
         <div className="home-sidebar__header">
-          <div className="home-sidebar__title">
+          <h2 className="home-sidebar__title">
             <Icon name="trending_up" /> Trending Now
-          </div>
+          </h2>
           <span className="home-sidebar__view-all" onClick={handleTrendingClick}>View all</span>
         </div>
 
