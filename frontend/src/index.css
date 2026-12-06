@@ -2816,12 +2816,8 @@
 
     /* ── Category Tabs ───────────────────────────── */
     .category-tabs {
-        @apply flex items-center overflow-x-auto;
-        gap: 12px;
+        position: relative;
         background: rgb(var(--c-white));
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-        padding: 12px 0;
     }
 
     @media (max-width: 1023px) {
@@ -2831,19 +2827,107 @@
             left: 0;
             right: 0;
             z-index: 30;
+        }
+    }
+
+    .category-tabs__scroll {
+        @apply flex items-center overflow-x-auto;
+        gap: 12px;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+        padding: 12px 0;
+    }
+
+    @media (max-width: 1023px) {
+        .category-tabs__scroll {
             padding: 8px 14px 6px;
         }
     }
 
     @media (min-width: 1024px) {
-        .category-tabs {
-            top: 65px;
+        .category-tabs__scroll {
             padding: 0;
         }
     }
 
-    .category-tabs::-webkit-scrollbar {
+    .category-tabs__scroll::-webkit-scrollbar {
         display: none;
+    }
+
+    .category-tabs__scroll.is-overflow-right {
+        -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 40px), transparent 100%);
+        mask-image: linear-gradient(to right, black 0, black calc(100% - 40px), transparent 100%);
+    }
+
+    .category-tabs__scroll.is-overflow-left {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, black 40px, black 100%);
+        mask-image: linear-gradient(to right, transparent 0, black 40px, black 100%);
+    }
+
+    .category-tabs__scroll.is-overflow-left.is-overflow-right {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, black 40px, black calc(100% - 40px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, black 40px, black calc(100% - 40px), transparent 100%);
+    }
+
+    .category-tabs__arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        font-size: 16px;
+        border-radius: 9999px;
+        background: rgb(var(--c-white));
+        border: 1px solid rgb(var(--c-border));
+        color: rgb(var(--c-dark-grey));
+        box-shadow: var(--shadow-sm);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .category-tabs__arrow:hover {
+        color: rgb(var(--c-black));
+        background: rgb(var(--c-grey));
+    }
+
+    .category-tabs__arrow--left {
+        left: 2px;
+    }
+
+    .category-tabs__arrow--right {
+        right: 2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .category-tabs__arrow {
+            display: flex;
+        }
+
+        /* Keep the area behind the 26px arrow buttons fully masked so tab text never clashes with the control. */
+        .category-tabs__scroll.is-overflow-right {
+            -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 64px), transparent calc(100% - 30px), transparent 100%);
+            mask-image: linear-gradient(to right, black 0, black calc(100% - 64px), transparent calc(100% - 30px), transparent 100%);
+        }
+
+        .category-tabs__scroll.is-overflow-left {
+            -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 30px, black 64px, black 100%);
+            mask-image: linear-gradient(to right, transparent 0, transparent 30px, black 64px, black 100%);
+        }
+
+        .category-tabs__scroll.is-overflow-left.is-overflow-right {
+            -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 30px, black 64px, black calc(100% - 64px), transparent calc(100% - 30px), transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, transparent 30px, black 64px, black calc(100% - 64px), transparent calc(100% - 30px), transparent 100%);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .category-tabs__arrow {
+            transition: none;
+        }
     }
 
     .category-tabs__item {
