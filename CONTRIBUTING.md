@@ -29,6 +29,11 @@ feedback are all welcome. This guide gets you from zero to a merged pull request
   Ticking "I'd like to work on this myself" on the issue doesn't count as the go-ahead. Pull
   requests for features without an accepted issue may be closed. Bug fixes, docs, and tests
   don't need the label.
+- **Test on your local setup, never on kalamio.com.** kalamio.com is the live site, and real readers
+  see everything posted there. Don't publish test articles, comments or messages on it. The
+  [local setup](#local-setup) comes with demo accounts and articles to test with. To reach a
+  maintainer, use [Discord](https://kalamio.com/discord) or
+  [GitHub Discussions](https://github.com/kalamiohq/kalamio/discussions), not a post.
 - **Found a security problem?** Don't open a public issue — follow [SECURITY.md](SECURITY.md).
 
 ## Local setup
