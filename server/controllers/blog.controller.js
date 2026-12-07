@@ -19,13 +19,17 @@ const sanitizeOptions = {
     }
 };
 
-// Sanitize Tiptap JSON nodes recursively
+// Make Tiptap JSON nodes safe to store, recursively.
+//
+// Text nodes are plain text, not HTML, so they are stored exactly as typed. Running them through
+// sanitizeHtml turned `&` into `&amp;` and deleted anything that looked like a tag (`<input>`),
+// and readers saw the result. They can stay as typed because the article page renders them with
+// React (which escapes them) and code blocks through lowlight's toHtml (which escapes them too);
+// no text node is ever inserted as HTML. Only link and embed URLs need checking here.
+// The legacy EditorJS path below is different: its text IS inserted as HTML, so it is still sanitized.
 const sanitizeTiptapNodes = (nodes) => {
     if (!Array.isArray(nodes)) return nodes;
     return nodes.map(node => {
-        if (node.type === 'text' && node.text) {
-            node.text = sanitizeHtml(node.text, sanitizeOptions);
-        }
         if (node.content) {
             node.content = sanitizeTiptapNodes(node.content);
         }
@@ -67,10 +71,13 @@ export const createBlog = (req, res) => {
         return res.status(400).json({ error: "Invalid publication id" });
     }
 
-    // Sanitize basic strings
-    title = title ? sanitizeHtml(title, sanitizeOptions) : '';
-    des = des ? sanitizeHtml(des, sanitizeOptions) : '';
-    tags = tags ? tags.map(tag => sanitizeHtml(tag, sanitizeOptions)) : [];
+    // Title, description and tags are plain text too, so they are stored as typed ("Tom & Jerry",
+    // not "Tom &amp; Jerry"). Everywhere they are shown is escaped: React on the site, escapeHtml in
+    // the prerender page, the RSS feed and the sitemap, and the JSON-LD escapes `<`.
+    const asText = (value) => (value == null ? '' : String(value));
+    title = asText(title);
+    des = asText(des);
+    tags = tags ? tags.map(asText) : [];
 
     // Sanitize content (supports both Tiptap and EditorJS formats)
     if (content) {
