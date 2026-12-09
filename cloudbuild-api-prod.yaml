@@ -1,10 +1,11 @@
 steps:
-  # Step 1: Install dependencies and run security audit
+  # Step 1: Install dependencies and run the security audit. scripts/audit-gate.js fails on any
+  # critical advisory in a production dependency, except the few it allows until a set date.
   - name: 'node:22-alpine'
     entrypoint: 'sh'
     args:
       - '-c'
-      - 'cd server && npm ci --omit=dev && npm audit --audit-level=critical --omit=dev && echo "✅ Dependencies OK"'
+      - 'cd server && npm ci --omit=dev && node scripts/audit-gate.js && echo "✅ Dependencies OK"'
 
   # Step 2: Build Docker image
   - name: 'gcr.io/cloud-builders/docker'
