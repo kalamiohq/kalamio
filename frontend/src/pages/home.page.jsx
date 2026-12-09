@@ -74,14 +74,31 @@ const HomePage = () => {
   const tabsRef = useRef(null);
   const tabsSpacerRef = useRef(null);
   const tabsScrollRef = useRef(null);
+  const leftArrowRef = useRef(null);
+  const rightArrowRef = useRef(null);
+  const firstTabRef = useRef(null);
+  const lastTabRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   const updateTabsOverflow = useCallback(() => {
     const el = tabsScrollRef.current;
     if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 1);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const nextLeft = el.scrollLeft > 1;
+    const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    const activeEl = document.activeElement;
+    const shouldFocusFirstTab = !nextLeft && leftArrowRef.current && activeEl === leftArrowRef.current;
+    const shouldFocusLastTab = !nextRight && rightArrowRef.current && activeEl === rightArrowRef.current;
+
+    setCanScrollLeft(nextLeft);
+    setCanScrollRight(nextRight);
+
+    // Transfer focus before React unmounts the focused arrow button at the scroll boundary.
+    if (shouldFocusFirstTab) {
+      firstTabRef.current?.focus({ preventScroll: true });
+    } else if (shouldFocusLastTab) {
+      lastTabRef.current?.focus({ preventScroll: true });
+    }
   }, []);
 
   useEffect(() => {
@@ -232,6 +249,7 @@ const HomePage = () => {
             <div className="category-tabs" ref={tabsRef}>
               {canScrollLeft && (
                 <button
+                  ref={leftArrowRef}
                   type="button"
                   className="category-tabs__arrow category-tabs__arrow--left"
                   onClick={() => scrollTabs(-1)}
@@ -255,10 +273,12 @@ const HomePage = () => {
                     (category === "Following" && pageState === "following") ||
                     (category === "Trending" && pageState === "trending") ||
                     (category !== "For You" && category !== "Following" && category !== "Trending" && pageState === category.toLowerCase());
+                  const tabRef = i === 0 ? firstTabRef : i === categories.length - 1 ? lastTabRef : undefined;
 
                   return (
                     <button
                       key={i}
+                      ref={tabRef}
                       onClick={() => loadBlogByCategory(category)}
                       className={"category-tabs__item" + (isActive ? " active" : "")}
                     >
@@ -270,6 +290,7 @@ const HomePage = () => {
 
               {canScrollRight && (
                 <button
+                  ref={rightArrowRef}
                   type="button"
                   className="category-tabs__arrow category-tabs__arrow--right"
                   onClick={() => scrollTabs(1)}

@@ -189,4 +189,82 @@ describe("HomePage topic tabs overflow", () => {
         await user.keyboard("{Enter}");
         expect(scroller.scrollBy).toHaveBeenCalledWith({ left: -240, behavior: "smooth" });
     });
+
+    it("moves focus to the last topic tab when the focused right arrow reaches the end", async () => {
+        const user = userEvent.setup();
+        const { container } = renderHomePage();
+        const scroller = container.querySelector(".category-tabs__scroll");
+
+        scroller.scrollBy = vi.fn(({ left }) => {
+            scroller.scrollLeft = Math.min(400, scroller.scrollLeft + left);
+            fireEvent.scroll(scroller);
+        });
+
+        setScrollMetrics(scroller, { scrollLeft: 200, clientWidth: 400, scrollWidth: 800 });
+        act(() => {
+            fireEvent(window, new Event("resize"));
+        });
+
+        const rightArrow = screen.getByRole("button", { name: "Scroll topics right" });
+        rightArrow.focus();
+        expect(rightArrow).toHaveFocus();
+
+        await user.keyboard("{Enter}");
+
+        expect(screen.queryByRole("button", { name: "Scroll topics right" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Fitness" })).toHaveFocus();
+    });
+
+    it("moves focus to the first topic tab when the focused left arrow reaches the beginning", async () => {
+        const user = userEvent.setup();
+        const { container } = renderHomePage();
+        const scroller = container.querySelector(".category-tabs__scroll");
+
+        scroller.scrollBy = vi.fn(({ left }) => {
+            scroller.scrollLeft = Math.max(0, scroller.scrollLeft + left);
+            fireEvent.scroll(scroller);
+        });
+
+        setScrollMetrics(scroller, { scrollLeft: 200, clientWidth: 400, scrollWidth: 800 });
+        act(() => {
+            fireEvent(window, new Event("resize"));
+        });
+
+        const leftArrow = screen.getByRole("button", { name: "Scroll topics left" });
+        leftArrow.focus();
+        expect(leftArrow).toHaveFocus();
+
+        await user.keyboard("{Enter}");
+
+        expect(screen.queryByRole("button", { name: "Scroll topics left" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "For You" })).toHaveFocus();
+    });
+
+    it("does not steal focus when an unfocused arrow disappears at a scroll boundary", () => {
+        const { container } = renderHomePage();
+        const scroller = container.querySelector(".category-tabs__scroll");
+
+        setScrollMetrics(scroller, { scrollLeft: 100, clientWidth: 400, scrollWidth: 800 });
+        act(() => {
+            fireEvent(window, new Event("resize"));
+        });
+
+        const moneyTab = screen.getByRole("button", { name: "Money" });
+        moneyTab.focus();
+        expect(moneyTab).toHaveFocus();
+
+        scroller.scrollLeft = 400;
+        act(() => {
+            fireEvent.scroll(scroller);
+        });
+        expect(screen.queryByRole("button", { name: "Scroll topics right" })).not.toBeInTheDocument();
+        expect(moneyTab).toHaveFocus();
+
+        scroller.scrollLeft = 0;
+        act(() => {
+            fireEvent.scroll(scroller);
+        });
+        expect(screen.queryByRole("button", { name: "Scroll topics left" })).not.toBeInTheDocument();
+        expect(moneyTab).toHaveFocus();
+    });
 });
