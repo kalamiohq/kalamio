@@ -1,7 +1,7 @@
 import { useSeo, SITE_NAME, PRODUCTION_ORIGIN } from "../common/useSeo";
 import Icon from "../components/Icon";
 import AnimationWrapper from "../common/page-animation";
-import { useContext, useEffect, useState, useRef } from "react";
+import { useCallback, useContext, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
@@ -73,6 +73,67 @@ const HomePage = () => {
 
   const tabsRef = useRef(null);
   const tabsSpacerRef = useRef(null);
+  const tabsScrollRef = useRef(null);
+  const leftArrowRef = useRef(null);
+  const rightArrowRef = useRef(null);
+  const firstTabRef = useRef(null);
+  const lastTabRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateTabsOverflow = useCallback(() => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    const nextLeft = el.scrollLeft > 1;
+    const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    const activeEl = document.activeElement;
+    const shouldFocusFirstTab = !nextLeft && leftArrowRef.current && activeEl === leftArrowRef.current;
+    const shouldFocusLastTab = !nextRight && rightArrowRef.current && activeEl === rightArrowRef.current;
+
+    setCanScrollLeft(nextLeft);
+    setCanScrollRight(nextRight);
+
+    // Transfer focus before React unmounts the focused arrow button at the scroll boundary.
+    if (shouldFocusFirstTab) {
+      firstTabRef.current?.focus({ preventScroll: true });
+    } else if (shouldFocusLastTab) {
+      lastTabRef.current?.focus({ preventScroll: true });
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+
+    updateTabsOverflow();
+    el.addEventListener('scroll', updateTabsOverflow, { passive: true });
+    window.addEventListener('resize', updateTabsOverflow);
+
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(updateTabsOverflow)
+      : null;
+    resizeObserver?.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', updateTabsOverflow);
+      window.removeEventListener('resize', updateTabsOverflow);
+      resizeObserver?.disconnect();
+    };
+  }, [updateTabsOverflow]);
+
+  const scrollTabs = useCallback((direction) => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    const offset = direction * Math.max(160, Math.round(el.clientWidth * 0.6));
+    const prefersReducedMotion = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: offset, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    } else {
+      el.scrollLeft += offset;
+      updateTabsOverflow();
+    }
+  }, [updateTabsOverflow]);
 
   // Keep spacer height in sync — on mobile, tabs are always fixed so spacer is always needed
   useEffect(() => {
@@ -186,24 +247,58 @@ const HomePage = () => {
 
             {/* Category tabs */}
             <div className="category-tabs" ref={tabsRef}>
+              {canScrollLeft && (
+                <button
+                  ref={leftArrowRef}
+                  type="button"
+                  className="category-tabs__arrow category-tabs__arrow--left"
+                  onClick={() => scrollTabs(-1)}
+                  aria-label="Scroll topics left"
+                >
+                  <Icon name="chevron_left" />
+                </button>
+              )}
 
-              {categories.map((category, i) => {
-                const isActive = 
-                  (category === "For You" && pageState === "home") ||
-                  (category === "Following" && pageState === "following") ||
-                  (category === "Trending" && pageState === "trending") ||
-                  (category !== "For You" && category !== "Following" && category !== "Trending" && pageState === category.toLowerCase());
+              <div
+                ref={tabsScrollRef}
+                className={
+                  "category-tabs__scroll" +
+                  (canScrollLeft ? " is-overflow-left" : "") +
+                  (canScrollRight ? " is-overflow-right" : "")
+                }
+              >
+                {categories.map((category, i) => {
+                  const isActive = 
+                    (category === "For You" && pageState === "home") ||
+                    (category === "Following" && pageState === "following") ||
+                    (category === "Trending" && pageState === "trending") ||
+                    (category !== "For You" && category !== "Following" && category !== "Trending" && pageState === category.toLowerCase());
+                  const tabRef = i === 0 ? firstTabRef : i === categories.length - 1 ? lastTabRef : undefined;
 
-                return (
-                  <button
-                    key={i}
-                    onClick={() => loadBlogByCategory(category)}
-                    className={"category-tabs__item" + (isActive ? " active" : "")}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={i}
+                      ref={tabRef}
+                      onClick={() => loadBlogByCategory(category)}
+                      className={"category-tabs__item" + (isActive ? " active" : "")}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {canScrollRight && (
+                <button
+                  ref={rightArrowRef}
+                  type="button"
+                  className="category-tabs__arrow category-tabs__arrow--right"
+                  onClick={() => scrollTabs(1)}
+                  aria-label="Scroll topics right"
+                >
+                  <Icon name="chevron_right" />
+                </button>
+              )}
             </div>
           </div>
           {/* Spacer: fills the gap when category-tabs switches to position:fixed */}
