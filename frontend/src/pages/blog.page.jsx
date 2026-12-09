@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate, useLocation, useOutletContext } from "react-router-dom";
 import AnimationWrapper from "../common/page-animation";
 import ArticleSkeleton from "../components/article-skeleton.component";
-import { getDay, getRelativeTime } from "../common/date";
+import { getDay, getFullDay, getRelativeTime } from "../common/date";
 import { estimateReadTime } from "../common/read-time";
 import BlogInteraction from "../components/blog-interaction.component";
 import BlogPostCard from "../components/blog-post.component";
@@ -359,7 +359,7 @@ const BlogPage = () => {
 
                         {isTextPost ? (
                             /* ── Text Post View ── */
-                            <div>
+                            <article>
                                 <div className="flex items-center gap-4 mb-6 lg:hidden">
                                     <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full hover:bg-grey flex items-center justify-center transition-colors -ml-2">
                                         <Icon name="arrow_back" className="text-xl" />
@@ -378,7 +378,9 @@ const BlogPage = () => {
                                         <div className="flex items-center gap-2 text-dark-grey text-sm">
                                             <Link to={`/user/${author_username}`} className="hover:text-black transition-colors">@{author_username}</Link>
                                             <span>·</span>
-                                            <span>{isDraft ? "Draft" : getDay(publishedAt)}</span>
+                                            {isDraft ? <span>Draft</span> : (
+                                                <time dateTime={publishedAt} title={getFullDay(publishedAt)}>{getDay(publishedAt)}</time>
+                                            )}
                                             {publication && (
                                                 <>
                                                     <span>·</span>
@@ -409,10 +411,10 @@ const BlogPage = () => {
                                 )}
 
                                 {!isDraft && <BlogInteraction />}
-                            </div>
+                            </article>
                         ) : (
                             /* ── Article View (existing) ── */
-                            <div ref={articleRef}>
+                            <article ref={articleRef}>
                                 <ReadingProgress targetRef={articleRef} contentRef={contentRef} resetKey={blog_id} content={content} />
                                 <div className="max-w-[720px] mx-auto mt-4 md:mt-8">
                                     <h1 className="text-4xl md:text-5xl font-extrabold font-inter leading-tight md:leading-[1.1] text-black mb-4 tracking-tight text-balance">
@@ -438,7 +440,7 @@ const BlogPage = () => {
                                     {tags && tags.length > 0 && (
                                         <div className="flex flex-wrap gap-2 mb-8">
                                             {tags.map((tag, i) => (
-                                                <span key={i} className="text-xs font-medium px-3 py-1 rounded-full text-dark-grey bg-grey hover:text-black transition-colors cursor-pointer" onClick={() => navigate(`/search/${encodeURIComponent(tag)}`)} role="link" tabIndex={0}>#{tag}</span>
+                                                <Link key={i} to={`/search/${encodeURIComponent(tag)}`} className="text-xs font-medium px-3 py-1 rounded-full text-dark-grey bg-grey hover:text-black transition-colors">#{tag}</Link>
                                             ))}
                                         </div>
                                     )}
@@ -472,7 +474,9 @@ const BlogPage = () => {
 
                                             {/* Published date + read time — under author info on small screens, pinned to the right on desktop */}
                                             <div className="text-dark-grey text-sm flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:whitespace-nowrap sm:ml-auto sm:self-start sm:flex-col sm:items-end sm:gap-0.5">
-                                                <span>{isDraft ? "Draft" : getRelativeTime(publishedAt)}</span>
+                                                {isDraft ? <span>Draft</span> : (
+                                                    <time dateTime={publishedAt} title={getFullDay(publishedAt)}>{getRelativeTime(publishedAt)}</time>
+                                                )}
                                                 <span className="sm:hidden" aria-hidden="true">·</span>
                                                 <span>{readMinutes} min read</span>
                                             </div>
@@ -503,7 +507,7 @@ const BlogPage = () => {
 
                                     {!isDraft && <BlogInteraction />}
                                 </div>
-                            </div>
+                            </article>
                         )}
 
                         {!isDraft && <CommentsContainer />}
