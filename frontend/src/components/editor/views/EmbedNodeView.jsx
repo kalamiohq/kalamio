@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
 import Icon from '../../Icon';
 import { EMBED_PROVIDERS } from '../extensions/embed-registry';
+import { safeHref } from '../../../common/safe-url';
 
 /* ── Inline SVG logos for each platform (24×24, white fill) ────────── */
 const LOGOS = {
@@ -73,7 +74,7 @@ const MiniEmbedCard = memo(({ url, provider, embedId }) => {
   const title = getTitle(provider, url, embedId);
 
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer"
+    <a href={safeHref(url)} target="_blank" rel="noopener noreferrer"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: '10px',
         padding: '8px 14px 8px 10px',

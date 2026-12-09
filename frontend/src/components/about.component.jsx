@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { getFullDay } from "../common/date";
 import Icon from "./Icon";
 import SocialIcon from "./SocialIcon";
+import { safeHref } from "../common/safe-url";
 
 const AboutUser = ({ className, bio, social_links, joinedAt }) => {
     return(
@@ -17,8 +18,10 @@ const AboutUser = ({ className, bio, social_links, joinedAt }) => {
                         if (!link) return null;
 
                         if (key === 'website') {
+                            const href = safeHref(link);
+                            if (!href) return null;
                             return (
-                                <Link to={link} key={key} target="_blank" aria-label="Website">
+                                <Link to={href} key={key} target="_blank" aria-label="Website">
                                     <Icon name="language" className="text-2xl hover:text-black" />
                                 </Link>
                             );

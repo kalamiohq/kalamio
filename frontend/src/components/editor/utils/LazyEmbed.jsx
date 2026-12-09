@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
+import { safeHref } from '../../../common/safe-url';
 
 /* ── Inline SVG logos (24×24, white fill) ─────────────────────────── */
 const LOGOS = {
@@ -69,7 +70,7 @@ const MiniCard = ({ url, provider, embedId }) => {
   const title = getTitle(provider, url, embedId);
 
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer"
+    <a href={safeHref(url)} target="_blank" rel="noopener noreferrer"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: '10px',
         padding: '8px 14px 8px 10px',
@@ -234,7 +235,7 @@ const EmbedContent = ({ provider, url, embedId, metadata }) => {
         case 'twitter':
             return (
                 <div ref={containerRef}>
-                    <blockquote className="twitter-tweet"><a href={url}>{url}</a></blockquote>
+                    <blockquote className="twitter-tweet"><a href={safeHref(url)} target="_blank" rel="noopener noreferrer">{url}</a></blockquote>
                 </div>
             );
 
@@ -243,7 +244,7 @@ const EmbedContent = ({ provider, url, embedId, metadata }) => {
                 <div ref={containerRef}>
                     <blockquote className="instagram-media" data-instgrm-permalink={url} data-instgrm-version="14"
                         style={{ maxWidth: '540px', margin: '0 auto', border: '1px solid rgb(var(--c-border))', borderRadius: '0.5rem', padding: '1rem' }}>
-                        <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>
+                        <a href={safeHref(url)} target="_blank" rel="noopener noreferrer">{url}</a>
                     </blockquote>
                 </div>
             );
@@ -253,7 +254,7 @@ const EmbedContent = ({ provider, url, embedId, metadata }) => {
                 <div ref={containerRef}>
                     <blockquote className="tiktok-embed" cite={url} data-video-id={embedId}
                         style={{ maxWidth: '605px', margin: '0 auto' }}>
-                        <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>
+                        <a href={safeHref(url)} target="_blank" rel="noopener noreferrer">{url}</a>
                     </blockquote>
                 </div>
             );

@@ -9,6 +9,7 @@ import Collection from '../Schema/Collection.js';
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 import { estimateReadTime } from '../utils/read-time.js';
+import { cleanNodeUrls } from '../utils/safe-url.js';
 
 const sanitizeOptions = {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'a', 'b', 'i', 'u', 'strong', 'em', 'ol', 'ul', 'li', 'code', 'pre', 'br', 'span', 'div', 'mark', 'table', 'tr', 'td', 'th', 'tbody', 'thead']),
@@ -33,23 +34,9 @@ const sanitizeTiptapNodes = (nodes) => {
         if (node.content) {
             node.content = sanitizeTiptapNodes(node.content);
         }
-        if (node.marks) {
-            node.marks = node.marks.map(mark => {
-                if (mark.type === 'link' && mark.attrs && mark.attrs.href) {
-                    const href = mark.attrs.href;
-                    if (/^(javascript|data):/i.test(href.trim())) {
-                        mark.attrs.href = '#';
-                    }
-                }
-                return mark;
-            });
-        }
-        if (node.type === 'embed' && node.attrs && node.attrs.url) {
-            const embedUrl = node.attrs.url;
-            if (/^(javascript|data):/i.test(embedUrl.trim())) {
-                node.attrs.url = '';
-            }
-        }
+        // Links may be http(s), relative, mailto: or tel:; embed, YouTube and file URLs only
+        // http(s) or relative. See utils/safe-url.js.
+        cleanNodeUrls(node);
         return node;
     });
 };
@@ -79,22 +66,26 @@ export const createBlog = (req, res) => {
     des = asText(des);
     tags = tags ? tags.map(asText) : [];
 
-    // Sanitize content (supports both Tiptap and EditorJS formats)
+    // Sanitize content (supports both Tiptap and EditorJS formats). The schema stores content as an
+    // array and the reader accepts a document bare or wrapped in one, so check every item either way.
     if (content) {
-        if (content.type === 'doc' && Array.isArray(content.content)) {
-            // Tiptap JSON format
-            content.content = sanitizeTiptapNodes(content.content);
-        } else if (content.blocks) {
-            // Legacy EditorJS format
-            content.blocks = content.blocks.map(block => {
-                if (block.data && block.data.text) {
-                    block.data.text = sanitizeHtml(block.data.text, sanitizeOptions);
-                }
-                if (block.data && block.data.items) {
-                    block.data.items = block.data.items.map(item => sanitizeHtml(item, sanitizeOptions));
-                }
-                return block;
-            });
+        const items = Array.isArray(content) ? content : [content];
+        for (const item of items) {
+            if (item && item.type === 'doc' && Array.isArray(item.content)) {
+                // Tiptap JSON format
+                item.content = sanitizeTiptapNodes(item.content);
+            } else if (item && Array.isArray(item.blocks)) {
+                // Legacy EditorJS format
+                item.blocks = item.blocks.map(block => {
+                    if (block.data && block.data.text) {
+                        block.data.text = sanitizeHtml(block.data.text, sanitizeOptions);
+                    }
+                    if (block.data && block.data.items) {
+                        block.data.items = block.data.items.map(item => sanitizeHtml(item, sanitizeOptions));
+                    }
+                    return block;
+                });
+            }
         }
     }
 
