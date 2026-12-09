@@ -3,6 +3,7 @@ import { common, createLowlight } from 'lowlight';
 import { toHtml } from 'hast-util-to-html';
 import { cdnUrl } from '../../../common/cdn';
 import { isThemeText } from './themeColor';
+import { safeHref } from '../../../common/safe-url';
 
 const lowlight = createLowlight(common);
 
@@ -50,7 +51,7 @@ const renderMarks = (textNode) => {
             }
             case 'link':
                 return (
-                    <a href={mark.attrs?.href} target="_blank" rel="noopener noreferrer">
+                    <a href={safeHref(mark.attrs?.href, { allowContact: true })} target="_blank" rel="noopener noreferrer">
                         {content}
                     </a>
                 );
@@ -262,7 +263,7 @@ const renderNode = (node, index) => {
             return (
                 <a
                     key={index}
-                    href={url}
+                    href={safeHref(url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="file-download-card"

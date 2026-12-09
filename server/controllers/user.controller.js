@@ -113,7 +113,11 @@ export const updateProfile = (req, res) => {
 
         for(let i=0; i < socialLinksArr.length; i++){
             if(social_links[socialLinksArr[i]].length){
-                let hostname = new URL(social_links[socialLinksArr[i]]).hostname;
+                let { hostname, protocol } = new URL(social_links[socialLinksArr[i]]);
+
+                if(protocol !== 'http:' && protocol !== 'https:'){
+                    return res.status(403).json({ error: `${socialLinksArr[i]} link must start with http:// or https://` })
+                }
 
                 if(!hostname.includes(`${socialLinksArr[i]}.com`) && socialLinksArr[i] != 'website'){
                     return res.status(403).json({ error: `${socialLinksArr[i]} link is invalid. You must enter a full link` })
