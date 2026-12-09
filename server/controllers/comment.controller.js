@@ -34,12 +34,12 @@ const deleteComments = async (_id, req) => {
 
         // total_parent_comments MUST live inside $inc (as addComment does). As a bare field beside
         // $inc/$pull it's a non-operator key, which MongoDB rejects — the whole update was failing
-        // into the catch, so deletes never decremented the count or pulled the ref. { new: true }
-        // returns the fresh doc so we can broadcast the decremented count.
+        // into the catch, so deletes never decremented the count or pulled the ref.
+        // { returnDocument: 'after' } returns the fresh doc so we can broadcast the decremented count.
         const blog = await Post.findOneAndUpdate(
             { _id: comment.blog_id },
             { $pull: { comments: _id }, $inc: { 'activity.total_comments': -1, 'activity.total_parent_comments': comment.parent ? 0 : -1 } },
-            { new: true }
+            { returnDocument: 'after' }
         ).catch(err => { console.error('[Comment] Failed to update blog activity:', err.message); return null; });
 
         // Push the decremented count so it falls live for other viewers (delete path was the
@@ -93,7 +93,7 @@ export const addComment = (req, res) => {
         await Post.findOneAndUpdate({ _id }, {
             $push: { "comments": commentFile._id },
             $inc: { "activity.total_comments": 1, "activity.total_parent_comments": replying_to ? 0 : 1  }
-        }, { new: true })
+        }, { returnDocument: 'after' })
         .then(updated => {
             // Push the new comment count to everyone viewing this post (live counts).
             if (updated) emitBlogUpdate(req, updated._id, { total_comments: updated.activity.total_comments });
@@ -387,7 +387,7 @@ export const likeComment = async (req, res) => {
             const comment = await Comment.findOneAndUpdate(
                 { _id },
                 { $inc: { "activity.total_likes": 1 } },
-                { new: true },
+                { returnDocument: 'after' },
             );
             if (!comment) {
                 await Like.deleteOne({ user: user_id, comment: _id });
@@ -415,7 +415,7 @@ export const likeComment = async (req, res) => {
             const comment = await Comment.findOneAndUpdate(
                 { _id },
                 { $inc: { "activity.total_likes": -1 } },
-                { new: true },
+                { returnDocument: 'after' },
             );
             await Notification.findOneAndDelete({ user: user_id, comment: _id, type: "comment_like" });
 

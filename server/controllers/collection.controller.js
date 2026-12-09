@@ -120,7 +120,7 @@ export const updateCollection = async (req, res) => {
         const updated = await Collection.findByIdAndUpdate(
             collection_id,
             { $set: updates },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         return res.status(200).json({ collection: updated });
@@ -323,7 +323,7 @@ export const addArticle = async (req, res) => {
         const result = await Collection.findOneAndUpdate(
             { _id: collection_id, 'articles.blog': { $ne: blog._id } },
             { $push: { articles: { blog: blog._id, order: Date.now() } } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (result) {
@@ -358,7 +358,7 @@ export const removeArticle = async (req, res) => {
 
         const result = await Collection.findByIdAndUpdate(collection_id, {
             $pull: { articles: { blog: blog._id } }
-        }, { new: true });
+        }, { returnDocument: 'after' });
 
         if (result) {
             await Collection.findByIdAndUpdate(collection_id, { total_articles: result.articles.length });
@@ -468,7 +468,7 @@ export const quickSave = async (req, res) => {
         const pullResult = await Collection.findOneAndUpdate(
             { _id: defaultCol._id, 'articles.blog': blog._id },
             { $pull: { articles: { blog: blog._id } } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (pullResult) {
@@ -481,7 +481,7 @@ export const quickSave = async (req, res) => {
         const pushResult = await Collection.findOneAndUpdate(
             { _id: defaultCol._id, 'articles.blog': { $ne: blog._id } },
             { $push: { articles: { blog: blog._id, order: Date.now() } } },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (pushResult) {

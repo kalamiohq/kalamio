@@ -65,7 +65,7 @@ export const updateNotificationPreferences = async (req, res) => {
         const updated = await User.findByIdAndUpdate(
             user_id,
             { $set: { notification_preferences } },
-            { new: true }
+            { returnDocument: 'after' }
         ).select('notification_preferences');
 
         if (!updated) {
@@ -155,7 +155,7 @@ export const updatePrivacySettings = async (req, res) => {
         const updated = await User.findByIdAndUpdate(
             req.user,
             { $set: update },
-            { new: true }
+            { returnDocument: 'after' }
         ).select('privacy_settings');
 
         if (!updated) return res.status(404).json({ error: "User not found" });

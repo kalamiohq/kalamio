@@ -151,7 +151,7 @@ export const verifyEmail = async (req, res) => {
         const user = await User.findOneAndUpdate(
             { "personal_info.email": email.toLowerCase() },
             { "personal_info.isEmailVerified": true },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!user) {

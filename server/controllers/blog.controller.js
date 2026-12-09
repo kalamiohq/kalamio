@@ -154,10 +154,11 @@ export const createBlog = (req, res) => {
             // Stamp the publish time. publishedAt is aliased to Mongoose's createdAt
             // (Post.js: `timestamps: { createdAt: 'publishedAt' }`), which Mongoose marks IMMUTABLE —
             // so a normal ODM write silently drops any change to it, and the draft's creation time
-            // leaked through as the published date. Verified against Mongoose 7: neither
-            // `timestamps:false` nor `overwriteImmutable` lifts it. A targeted raw write (just two
-            // Date fields, no casting) reliably sets it, and only runs after ownership is confirmed
-            // above. Direct (non-draft) publishes are unaffected — their createdAt already IS now.
+            // leaked through as the published date. Mongoose 7 ignored both `timestamps:false` and
+            // `overwriteImmutable` here; Mongoose 9 honours `overwriteImmutable: true`, so this could
+            // become a normal update. A targeted raw write (just two Date fields, no casting) still
+            // reliably sets it, and only runs after ownership is confirmed above. Direct (non-draft)
+            // publishes are unaffected — their createdAt already IS now.
             if (isPublishing) {
                 await Blog.collection.updateOne(
                     { _id: blog._id },
