@@ -1,5 +1,5 @@
 import { pipeline } from 'node:stream';
-import { generateUploadURL, keyForOwnedUrl, getObjectStream } from '../config/s3.js';
+import { generateUploadURL, keyForOwnedUrl, getObjectStream, toPublicS3Url } from '../config/s3.js';
 
 const ALLOWED_MIME_TYPES = [
     'image/jpeg',
@@ -17,7 +17,7 @@ export const getUploadUrl = (req, res) => {
     }
 
     generateUploadURL(type)
-    .then(url => res.status(200).json({ uploadURL: url }))
+    .then(url => res.status(200).json({ uploadURL: toPublicS3Url(url) }))
     .catch(err => {
         console.error('[Upload URL Error]', err.message);
         return res.status(500).json({ error: 'Failed to generate upload URL' });

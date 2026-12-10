@@ -24,7 +24,7 @@ import Notification from '../Schema/Notification.js';
 import Publication from '../Schema/Publication.js';
 import { AUTH } from '../constants/auth.constants.js';
 import { estimateReadTime } from '../utils/read-time.js';
-import { generateUploadURL } from '../config/s3.js';
+import { generateUploadURL, toPublicS3Url } from '../config/s3.js';
 import { assertLocalTarget, bannerPng, daysAgo } from './seed-helpers.js';
 import { DEMO_PASSWORD, USERS, PUBLICATION, ARTICLES, DRAFTS, TEXT_POSTS, FOLLOWS } from './seed-data.js';
 
@@ -47,7 +47,7 @@ const uploadBanner = async ([from, to]) => {
         headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' },
     });
     if (!res.ok) throw new Error(`storage responded ${res.status}`);
-    return uploadURL.split('?')[0];
+    return toPublicS3Url(uploadURL.split('?')[0]);
 };
 
 // Mongoose treats the timestamp fields as immutable, so backdate them with a raw write.
