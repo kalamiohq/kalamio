@@ -11,6 +11,18 @@ Closes #<!-- issue number -->
 - [ ] Refactor / performance
 - [ ] Docs / tests / tooling
 
+## Program
+
+<!--
+Contributing through an open-source program? Tick it, so a maintainer adds the program's labels
+before merging. Some programs only count a pull request if its labels are on it before it's
+merged. Not in a program? Leave these unticked.
+-->
+
+- [ ] Winter of Code Social (WOCS)
+- [ ] Winter of Code 6.0
+- [ ] NSoC (Nexus Spring of Code)
+
 ## How did you test it?
 
 <!-- Steps a reviewer can follow, and which tests you added or ran. -->
