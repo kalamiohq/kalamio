@@ -15,6 +15,10 @@ feedback are all welcome. This guide gets you from zero to a merged pull request
   a great start. Comment on the issue to claim it, then wait for a maintainer to assign it to
   you before you open a pull request, so two people don't build the same thing. Pull requests
   for issues that aren't assigned to you may be closed.
+- **Contributing through a program?** If you're taking part in Winter of Code Social (WOCS),
+  Winter of Code 6.0 or NSoC, say so when you claim an issue, and tick it under **Program** in the
+  pull request template. A maintainer then adds the program's labels before merging, which is what
+  gets your contribution counted.
 - **Work on one issue at a time, and keep it moving.** To give everyone a turn, you can hold one
   open issue at a time. Claim your next one once your pull request is merged. If an issue or pull
   request of yours has no update for 7 days (14 for issues labeled

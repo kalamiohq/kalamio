@@ -105,7 +105,8 @@ cd server && npm test
   requests are squash-merged, so the title becomes the commit on `main`. In a single-commit pull
   request, the commit message has to pass the same check.
 - **Fill in [the template](.github/PULL_REQUEST_TEMPLATE.md):** what changed and why,
-  `Closes #<issue>`, and how you tested it.
+  `Closes #<issue>`, how you tested it, and the program the contributor is taking part in (WOCS,
+  Winter of Code 6.0 or NSoC), if any. Ask them if you don't know.
 - **Show UI changes.** If anything looks different, the description needs a screenshot of the same
   screen before and after (or one short video that shows both), for phone and desktop if both
   changed. The `PR screenshots · UI changes` check fails until they're there. If the pull request
