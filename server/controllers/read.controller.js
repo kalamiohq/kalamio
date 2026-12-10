@@ -162,7 +162,7 @@ export const recordRead = async (req, res) => {
                 $inc: { reads: 1 },
                 $setOnInsert: { blog: blog._id, author: blog.author, date: today },
             },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: 'after' }
         ).catch(err => console.error("DailyReadStats upsert error:", err));
 
         return res.status(201).json({ counted: true });

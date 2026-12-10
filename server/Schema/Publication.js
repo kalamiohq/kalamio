@@ -69,8 +69,8 @@ const publicationSchema = mongoose.Schema({
     }
 });
 
-// Find by slug quickly
-publicationSchema.index({ slug: 1 }, { unique: true });
+// The unique { slug: 1 } index comes from `unique: true` on the field above. Declaring it here as
+// well made Mongoose 9 print a "Duplicate schema index" warning on every start.
 
 // Find all publications by owner
 publicationSchema.index({ owner: 1, createdAt: -1 });

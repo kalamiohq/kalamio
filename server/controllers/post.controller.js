@@ -230,7 +230,7 @@ export const likePost = async (req, res) => {
                 return res.status(200).json({ liked_by_user: true, total_likes: await currentLikes() });
             }
 
-            const blog = await Post.findOneAndUpdate({ _id }, { $inc: { "activity.total_likes": 1 } }, { new: true });
+            const blog = await Post.findOneAndUpdate({ _id }, { $inc: { "activity.total_likes": 1 } }, { returnDocument: 'after' });
             if (!blog) {
                 // Post vanished between the like and the increment — don't strand the row.
                 await Like.deleteOne({ user: user_id, blog: _id });
@@ -255,7 +255,7 @@ export const likePost = async (req, res) => {
                 return res.status(200).json({ liked_by_user: false, total_likes: await currentLikes() });
             }
 
-            const blog = await Post.findOneAndUpdate({ _id }, { $inc: { "activity.total_likes": -1 } }, { new: true });
+            const blog = await Post.findOneAndUpdate({ _id }, { $inc: { "activity.total_likes": -1 } }, { returnDocument: 'after' });
             if (blog) {
                 emitBlogUpdate(req, blog._id, { total_likes: blog.activity.total_likes });
             }
@@ -408,7 +408,7 @@ export const deletePost = (req, res) => {
     Post.findOneAndUpdate(
         { blog_id, author: user_id },
         { deletedAt: new Date() },
-        { new: true }
+        { returnDocument: 'after' }
     )
     .then(async blog => {
 

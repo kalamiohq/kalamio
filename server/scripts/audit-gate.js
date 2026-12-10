@@ -10,14 +10,8 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const ALLOWED = [
-    {
-        id: 'GHSA-qmhq-mh7j-xr7c',
-        until: '2027-01-31',
-        reason: 'mongodb driver, used through mongoose 7. The only fixed release needs mongoose 9, '
-            + 'which is a migration of its own. Remove this entry when the server moves to mongoose 9.',
-    },
-];
+// Each entry looks like { id: 'GHSA-xxxx-xxxx-xxxx', until: 'YYYY-MM-DD', reason: '...' }.
+export const ALLOWED = [];
 
 const advisoryId = (url = '') => url.split('/').pop();
 
