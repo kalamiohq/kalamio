@@ -147,7 +147,7 @@ const ReadsPage = () => {
     const alreadySeen = sessionStorage.getItem(HINT_KEY);
     const [showHint, setShowHint] = useState(!alreadySeen);
 
-    usePageTitle("Reads — Kalamio");
+    usePageTitle("Reads");
 
     // Infinite query for reels feed (articles only)
     const reelsQuery = useInfiniteQuery({
