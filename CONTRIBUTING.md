@@ -40,6 +40,19 @@ feedback are all welcome. This guide gets you from zero to a merged pull request
   [GitHub Discussions](https://github.com/kalamiohq/kalamio/discussions), not a post.
 - **Found a security problem?** Don't open a public issue — follow [SECURITY.md](SECURITY.md).
 
+## GitHub Codespaces
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/kalamiohq/kalamio)
+
+Click the badge above (or **Code → Codespaces → Create codespace** on GitHub) for a ready-to-run
+environment with Node 22, MongoDB, Redis, RustFS, Mailpit, and seeded demo data.
+
+Once the Codespace finishes starting:
+- Forwarded port **5173** opens the app — log in as **`demo@example.com`** with password **`Demo1234`**.
+- Forwarded port **8025** opens Mailpit (the local email inbox), and port **8080** is the API.
+- The API and Vite dev servers start automatically in the background (logs are in
+  `/tmp/kalamio-server.log` and `/tmp/kalamio-frontend.log`).
+
 ## Local setup
 
 You don't need any cloud accounts. Docker runs a local database, Redis, S3-compatible

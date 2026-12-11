@@ -1,0 +1,35 @@
+{
+  "name": "Kalamio",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    }
+  },
+  "forwardPorts": [5173, 8080, 8025],
+  "portsAttributes": {
+    "5173": {
+      "label": "App (Vite)",
+      "onAutoForward": "openBrowser"
+    },
+    "8080": {
+      "label": "API",
+      "onAutoForward": "silent"
+    },
+    "8025": {
+      "label": "Mailpit (Email inbox)",
+      "onAutoForward": "silent"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}

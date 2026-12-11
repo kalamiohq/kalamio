@@ -76,6 +76,7 @@ one of them, with local defaults.
 | `NODE_ENV` | Set to `production` |
 | `AWS_ACCESS_KEY`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_BUCKET` | Storage credentials and bucket |
 | `S3_ENDPOINT` | Only for S3-compatible storage other than AWS (see below) |
+| `S3_PUBLIC_ENDPOINT` | Optional browser-facing base when `S3_ENDPOINT` is only reachable internally (e.g. `/` behind a dev proxy) |
 | `CDN_DOMAIN` | Optional CDN in front of the bucket, e.g. `https://cdn.example.com` |
 | `SMTP_HOST`, `SMTP_PORT`, `EMAIL_USER`, `EMAIL_PASS` | SMTP server and credentials. Port 465 uses TLS. |
 | `EMAIL_FROM` | Visible sender address. Defaults to `EMAIL_USER`. |

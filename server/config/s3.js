@@ -10,6 +10,15 @@ const S3_ENDPOINT = (process.env.S3_ENDPOINT || '').replace(/\/+$/, '');
 const S3_ORIGIN = S3_ENDPOINT
     ? `${S3_ENDPOINT}/${BUCKET}`
     : `https://${BUCKET}.s3.${REGION}.amazonaws.com`;
+// Optional browser-facing base when S3_ENDPOINT is only reachable inside the container
+// (e.g. "/" via Vite's proxy in Codespaces). Rewrites returned upload/seeded URLs while
+// keeping S3Client pointed at S3_ENDPOINT so presigned Host signatures stay valid.
+const RAW_PUBLIC_ENDPOINT = process.env.S3_PUBLIC_ENDPOINT;
+const HAS_S3_PUBLIC = Boolean(RAW_PUBLIC_ENDPOINT);
+const S3_PUBLIC_ENDPOINT = RAW_PUBLIC_ENDPOINT === '/'
+    ? ''
+    : (RAW_PUBLIC_ENDPOINT || '').replace(/\/+$/, '');
+const S3_PUBLIC_ORIGIN = HAS_S3_PUBLIC ? `${S3_PUBLIC_ENDPOINT}/${BUCKET}` : '';
 const CDN_DOMAIN = (process.env.CDN_DOMAIN || '').replace(/\/+$/, '');
 
 // AWS SDK v3 — modular client (replaces deprecated aws-sdk v2)
@@ -49,17 +58,34 @@ export const generateUploadURL = async (mimeType = 'image/jpeg') => {
 };
 
 /**
+ * Rewrites an S3_ENDPOINT-prefixed URL to S3_PUBLIC_ENDPOINT when configured.
+ * No-op when S3_PUBLIC_ENDPOINT is unset.
+ */
+export const toPublicS3Url = (url) => {
+    if (!HAS_S3_PUBLIC || !S3_ENDPOINT || typeof url !== 'string') return url;
+    return url.startsWith(`${S3_ENDPOINT}/`) || url === S3_ENDPOINT
+        ? S3_PUBLIC_ENDPOINT + url.slice(S3_ENDPOINT.length)
+        : url;
+};
+
+const isPathStyleUrl = (url) =>
+    (S3_ENDPOINT && url.startsWith(`${S3_ORIGIN}/`)) ||
+    (HAS_S3_PUBLIC && url.startsWith(`${S3_PUBLIC_ORIGIN}/`));
+
+/**
  * Extracts the S3 object key from a full S3 URL.
  * e.g. "https://blog-app-82817.s3.ap-south-1.amazonaws.com/abc123.jpeg" → "abc123.jpeg"
  *      "http://localhost:9000/kalamio-dev/abc123.jpeg" (S3_ENDPOINT) → "abc123.jpeg"
  */
 const extractKeyFromUrl = (url) => {
     try {
-        const parsed = new URL(url);
+        const parsed = url.startsWith('/') && !url.startsWith('//')
+            ? new URL(url, 'https://example.invalid')
+            : new URL(url);
         // Remove leading slash from pathname
         const path = decodeURIComponent(parsed.pathname.slice(1));
         // Path-style URLs carry the bucket as the first segment
-        return S3_ENDPOINT && url.startsWith(S3_ORIGIN) ? path.slice(BUCKET.length + 1) : path;
+        return isPathStyleUrl(url) ? path.slice(BUCKET.length + 1) : path;
     } catch {
         return null;
     }
@@ -72,7 +98,9 @@ const extractKeyFromUrl = (url) => {
  */
 export const keyForOwnedUrl = (url) => {
     if (typeof url !== 'string') return null;
-    const owned = url.startsWith(S3_ORIGIN) || (CDN_DOMAIN && url.startsWith(CDN_DOMAIN));
+    const owned = url.startsWith(`${S3_ORIGIN}/`) ||
+        (HAS_S3_PUBLIC && url.startsWith(`${S3_PUBLIC_ORIGIN}/`)) ||
+        (CDN_DOMAIN && url.startsWith(`${CDN_DOMAIN}/`));
     return owned ? extractKeyFromUrl(url) : null;
 };
 
