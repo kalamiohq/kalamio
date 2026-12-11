@@ -43,8 +43,12 @@ const reserveDailySlot = async (recipientId, limit) => {
     try {
         const redis = getRedis();
         if (redis) {
-            const count = await redis.incr(key);
-            if (count === 1) await redis.expire(key, 60 * 60 * 48);
+            const count = await redis.eval(
+                "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return count",
+                1,
+                key,
+                60 * 60 * 48,
+            );
             if (count <= limit) return true;
             await redis.decr(key);
             return false;
