@@ -116,7 +116,7 @@ export const createTextPost = async (req, res) => {
 
             // Process mentions before responding so Cloud Run keeps CPU available for SMTP delivery.
             if (text_content && !draft) {
-                const mentionRegex = /@([\\w](?:[\\w.]*[\\w])?)/g;
+                const mentionRegex = /@([\w](?:[\w.]*[\w])?)/g;
                 const uniqueUsernames = [...new Set([...text_content.matchAll(mentionRegex)].map(match => match[1]))];
                 if (uniqueUsernames.length) {
                     const users = await User.find({ "personal_info.username": { $in: uniqueUsernames } })
