@@ -212,7 +212,7 @@ export const sendNotificationEmail = async ({ to, subject, heading, message, con
     let html = buildOtpEmailHtml({ heading, message, otp: 'View on Kalamio', footer });
     html = html.replace(
         '<span style="-webkit-user-select:all;user-select:all;">View on Kalamio</span>',
-        `<a href="${escapeHtml(contentUrl)}" style="color:${INK};font-weight:600;text-decoration:none;">View on Kalamio</a>`,
+        `<a href="${escapeHtml(contentUrl)}" style="display:inline-block;padding:12px 18px;background:${ORANGE};color:#FFFFFF;font-size:15px;line-height:20px;letter-spacing:normal;font-weight:600;text-decoration:none;border-radius:8px;">View on Kalamio</a>`,
     );
     html = html.replace(
         `<p style="margin:0;">${footer}</p>`,
