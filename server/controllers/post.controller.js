@@ -243,7 +243,7 @@ export const likePost = async (req, res) => {
             if (String(blog.author) !== String(user_id)) {
                 const notification = await new Notification({ type: "like", blog: _id, notification_for: blog.author, user: user_id }).save();
                 emitNotification(req, blog.author, { type: "like" });
-                await deliverNotificationEmail(notification);
+                await deliverNotificationEmail(notification, { post: blog });
             }
 
             emitBlogUpdate(req, blog._id, { total_likes: blog.activity.total_likes });

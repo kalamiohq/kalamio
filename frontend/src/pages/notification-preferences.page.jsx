@@ -15,7 +15,6 @@ const DEFAULTS = {
     subscribe:        { in_app: true,  email: false },
     mention:          { in_app: true,  email: true },
     poll_vote:        { in_app: true,  email: false },
-    share:            { in_app: true,  email: false },
     comment_like:     { in_app: true,  email: false },
     mute_all: false
 };
@@ -28,7 +27,6 @@ const LABELS = {
     subscribe:        { label: "Subscriptions",       desc: "When someone subscribes to your publication" },
     mention:          { label: "Mentions",            desc: "When someone mentions you in a post" },
     poll_vote:        { label: "Poll Votes",           desc: "When someone votes on your poll" },
-    share:            { label: "Shares",               desc: "When someone shares your post" },
     comment_like:     { label: "Comment Likes",        desc: "When someone likes your comment" },
 };
 

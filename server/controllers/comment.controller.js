@@ -91,13 +91,14 @@ export const addComment = (req, res) => {
         // cached feed when res.json fires, so the count increment must be committed BEFORE we
         // respond — otherwise a concurrent feed request could re-cache the pre-comment count for a
         // full TTL. Failure still only logs (the comment itself saved fine).
-        await Post.findOneAndUpdate({ _id }, {
+        const post = await Post.findOneAndUpdate({ _id }, {
             $push: { "comments": commentFile._id },
             $inc: { "activity.total_comments": 1, "activity.total_parent_comments": replying_to ? 0 : 1  }
         }, { returnDocument: 'after' })
         .then(updated => {
             // Push the new comment count to everyone viewing this post (live counts).
             if (updated) emitBlogUpdate(req, updated._id, { total_comments: updated.activity.total_comments });
+            return updated;
         })
         .catch(err => console.error('[Comment] Failed to update blog:', err.message));
 
@@ -125,15 +126,17 @@ export const addComment = (req, res) => {
 
         }
 
-        try {
-            const notification = await new Notification(notificationObj).save();
-            // Don't push a live notification for acting on your own content.
-            if (String(notificationObj.notification_for) !== String(user_id)) {
-                emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
-            }
-            await deliverNotificationEmail(notification);
-        } catch (err) {
-            console.error('[Comment] Failed to create notification:', err.message);
+        new Notification(notificationObj).save()
+            .then(() => {
+                if (String(notificationObj.notification_for) !== String(user_id)) {
+                    emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
+                }
+            })
+            .catch(err => console.error('[Comment] Failed to create notification:', err.message));
+        // The post author for email delivery comes from the stored post.
+        const emailRecipient = replying_to ? notificationObj.notification_for : post?.author;
+        if (emailRecipient) {
+            await deliverNotificationEmail({ ...notificationObj, notification_for: emailRecipient }, { post });
         }
 
         return res.status(200).json({

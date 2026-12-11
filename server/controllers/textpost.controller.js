@@ -4,7 +4,13 @@ import User from '../Schema/User.js';
 import Notification from '../Schema/Notification.js';
 import Publication from '../Schema/Publication.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
-import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import {
+    deliverNotificationEmail,
+    isActiveNotificationRecipient,
+    isNotificationEmailEnabled,
+} from '../services/notification-email.service.js';
+
+const MENTION_EMAIL_LIMIT = 5;
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
@@ -112,36 +118,44 @@ export const createTextPost = async (req, res) => {
 
         try {
             const savedPost = await post.save();
-            await User.findOneAndUpdate({ _id: authorId }, { $push: { blogs: savedPost._id } });
+            const actor = await User.findOneAndUpdate({ _id: authorId }, { $push: { blogs: savedPost._id } });
 
-            // Process mentions before responding so Cloud Run keeps CPU available for SMTP delivery.
             if (text_content && !draft) {
-                const mentionRegex = /@([\w](?:[\w.]*[\w])?)/g;
-                const uniqueUsernames = [...new Set([...text_content.matchAll(mentionRegex)].map(match => match[1]))];
-                if (uniqueUsernames.length) {
-                    const users = await User.find({ "personal_info.username": { $in: uniqueUsernames } })
-                        .select("_id personal_info.username");
-                    for (const mentionedUser of users) {
-                        if (String(mentionedUser._id) === String(authorId)) continue;
-                        try {
-                            const exists = await Notification.exists({
-                                type: "mention",
-                                blog: savedPost._id,
-                                notification_for: mentionedUser._id
-                            });
-                            if (exists) continue;
-                            const notification = await new Notification({
-                                type: "mention",
-                                blog: savedPost._id,
-                                notification_for: mentionedUser._id,
-                                user: authorId
-                            }).save();
-                            emitNotification(req, mentionedUser._id, { type: "mention" });
-                            await deliverNotificationEmail(notification);
-                        } catch (err) {
-                            console.error('[Mention] Failed to notify:', mentionedUser.personal_info.username, err.message);
-                        }
+                try {
+                    const usernames = new Set();
+                    for (const match of text_content.matchAll(/@(\w[\w.]*)/g)) {
+                        let end = match[1].length;
+                        while (match[1][end - 1] === '.') end--;
+                        usernames.add(match[1].slice(0, end));
                     }
+                    if (usernames.size) {
+                        const users = await User.find({ "personal_info.username": { $in: [...usernames] } })
+                            .select("_id personal_info.username personal_info.email account_status.status notification_preferences");
+                        const recipients = users.filter(user => String(user._id) !== String(authorId));
+                        const emailJobs = [];
+                        for (const recipient of recipients) {
+                            const notification = {
+                                type: "mention",
+                                blog: savedPost._id,
+                                notification_for: recipient._id,
+                                user: authorId,
+                            };
+                            new Notification(notification).save()
+                                .then(() => emitNotification(req, recipient._id, { type: "mention" }))
+                                .catch(err => console.error('[Mention] Notification error:', err.message));
+                            if (
+                                emailJobs.length < MENTION_EMAIL_LIMIT
+                                && isActiveNotificationRecipient(recipient.account_status)
+                                && recipient.personal_info?.email
+                                && isNotificationEmailEnabled(recipient.notification_preferences, "mention")
+                            ) {
+                                emailJobs.push(deliverNotificationEmail(notification, { actor, recipient, post: savedPost }));
+                            }
+                        }
+                        await Promise.all(emailJobs);
+                    }
+                } catch (err) {
+                    console.error('[Mention] Notification error:', err.message);
                 }
             }
             return res.status(200).json({ id: savedPost.blog_id });
@@ -201,15 +215,17 @@ export const votePoll = (req, res) => {
                     try {
                         const existing = await Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" });
                         if (!existing) {
-                            const notification = await new Notification({
+                            const notification = {
                                 type: "poll_vote",
                                 blog: post._id,
                                 notification_for: post.author,
                                 user: user_id,
                                 option_index,
-                            }).save();
-                            emitNotification(req, post.author, { type: "poll_vote", blog_id });
-                            await deliverNotificationEmail(notification);
+                            };
+                            new Notification(notification).save()
+                                .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }))
+                                .catch(err => console.error('[PollVote] Notification error:', err.message));
+                            await deliverNotificationEmail(notification, { post });
                         }
                     } catch (err) {
                         console.error('[PollVote] Notification error:', err.message);

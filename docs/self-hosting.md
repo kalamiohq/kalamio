@@ -78,6 +78,7 @@ one of them, with local defaults.
 | `S3_ENDPOINT` | Only for S3-compatible storage other than AWS (see below) |
 | `S3_PUBLIC_ENDPOINT` | Optional browser-facing base when `S3_ENDPOINT` is only reachable internally (e.g. `/` behind a dev proxy) |
 | `CDN_DOMAIN` | Optional CDN in front of the bucket, e.g. `https://cdn.example.com` |
+| `NOTIFICATION_EMAIL_DAILY_LIMIT` | Activity email limit per UTC day. Defaults to 25. Set to 0 to disable activity email. Sign-up and password-reset codes are excluded. |
 | `SMTP_HOST`, `SMTP_PORT`, `EMAIL_USER`, `EMAIL_PASS` | SMTP server and credentials. Port 465 uses TLS. |
 | `EMAIL_FROM` | Visible sender address. Defaults to `EMAIL_USER`. |
 | `REDIS_URL` | Redis connection string (`redis://` or `rediss://`). Required with more than one API instance. |

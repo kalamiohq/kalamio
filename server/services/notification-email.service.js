@@ -14,10 +14,9 @@ const DEFAULT_EMAIL_PREFERENCES = {
     follow: false,
     subscribe: false,
     poll_vote: false,
-    share: false,
     comment_like: false,
 };
-const DEFAULT_DAILY_LIMIT = 100;
+const DEFAULT_DAILY_LIMIT = 25;
 const SEND_TIMEOUT_MS = 3000;
 const COOLDOWN_SECONDS = 300;
 const localDailyCounts = new Map();
@@ -67,14 +66,13 @@ const reserveDailySlot = async (limit) => {
         const redis = getRedis();
         if (redis) {
             const count = await redis.eval(
-                "local count = redis.call('INCR', KEYS[1]); if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]); end; return count",
+                "local count = tonumber(redis.call('GET', KEYS[1]) or '0'); if count >= tonumber(ARGV[1]) then return 0 end; if redis.call('INCR', KEYS[1]) == 1 then redis.call('EXPIRE', KEYS[1], ARGV[2]) end; return 1",
                 1,
                 key,
+                limit,
                 60 * 60 * 48,
             );
-            if (count <= limit) return true;
-            await redis.decr(key);
-            return false;
+            return count === 1;
         }
     } catch (error) {
         console.warn('[NotificationEmail] Daily cap Redis fallback:', error.message);
@@ -100,15 +98,18 @@ const reserveCooldown = async (recipientId, type) => {
     return reserveLocalCooldown(key);
 };
 
-const withTimeout = (promise, timeoutMs = SEND_TIMEOUT_MS) => new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Notification email send timed out')), timeoutMs);
-    promise.then(
-        (value) => { clearTimeout(timer); resolve(value); },
-        (error) => { clearTimeout(timer); reject(error); },
-    );
-});
+const withTimeout = (work) => {
+    const controller = new AbortController();
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error('Notification email delivery timed out'));
+        }, SEND_TIMEOUT_MS);
+        work(controller.signal).then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+};
 
-const getContentDetails = async (notification, actor) => {
+const getContentDetails = (notification, actor, post, publication) => {
     const base = (process.env.FRONTEND_URL || 'https://kalamio.com').replace(/\/$/, '');
     const settingsUrl = `${base}${SETTINGS_PATH}`;
     const actorName = actor?.personal_info?.fullname || actor?.personal_info?.username || 'Someone';
@@ -118,11 +119,10 @@ const getContentDetails = async (notification, actor) => {
 
     if (notification.type === 'follow') {
         const username = actor?.personal_info?.username;
-        contentUrl = username ? `${base}/@${encodeURIComponent(username)}` : base;
+        contentUrl = username ? `${base}/user/${encodeURIComponent(username)}` : base;
         subject = 'You have a new follower';
         message = `${actorName} started following you.`;
-    } else if (notification.blog) {
-        const post = await Post.findById(notification.blog).select('blog_id title text_content').lean();
+    } else if (post || notification.blog) {
         if (post?.blog_id) contentUrl = `${base}/blog/${encodeURIComponent(post.blog_id)}`;
         const title = post?.title || (post?.text_content || '').replace(/\s+/g, ' ').slice(0, 100);
         const suffix = title ? ` on “${title}”` : '';
@@ -132,7 +132,6 @@ const getContentDetails = async (notification, actor) => {
             reply: `${actorName} replied to your comment${suffix}.`,
             mention: `${actorName} mentioned you in a post${suffix}.`,
             poll_vote: `${actorName} voted in your poll${suffix}.`,
-            share: `${actorName} shared your post${suffix}.`,
             comment_like: `${actorName} liked your comment${suffix}.`,
         };
         message = messages[notification.type] || `${actorName} interacted with your post${suffix}.`;
@@ -142,59 +141,63 @@ const getContentDetails = async (notification, actor) => {
             reply: 'New reply to your comment',
             mention: 'Someone mentioned you',
             poll_vote: 'New vote on your poll',
-            share: 'Your post was shared',
             comment_like: 'Someone liked your comment',
         }[notification.type] || 'New activity on your post';
     } else if (notification.publication) {
-        const publication = await Publication.findById(notification.publication).select('slug title').lean();
         if (publication?.slug) contentUrl = `${base}/publication/${encodeURIComponent(publication.slug)}`;
         subject = 'New publication subscriber';
         message = `${actorName} subscribed to your publication.`;
     }
 
-    if (notification.comment) {
-        const comment = await Comment.findById(notification.comment).select('blog_id').lean();
-        if (comment?.blog_id) {
-            const post = await Post.findById(comment.blog_id).select('blog_id').lean();
-            if (post?.blog_id) contentUrl = `${base}/blog/${encodeURIComponent(post.blog_id)}`;
-        }
-    }
-
     return { subject, heading: subject, message, contentUrl, settingsUrl };
 };
 
-/**
- * Called after the inbox notification has been persisted. This function is awaited by the
- * originating request with a short SMTP timeout because Cloud Run may suspend CPU after response.
- */
-export const deliverNotificationEmail = async (notification) => {
+const findContentPost = async (notification, signal) => {
+    let postId = notification.blog;
+    if (!postId && notification.comment) {
+        const comment = await Comment.findById(notification.comment).select('blog_id').lean();
+        postId = comment?.blog_id;
+    }
+    signal.throwIfAborted();
+    return postId ? Post.findById(postId).select('blog_id title text_content').lean() : null;
+};
+
+/** Bound the request wait for lookups, reservations and SMTP together. */
+export const deliverNotificationEmail = async (notification, known = {}) => {
+    const type = notification?.type;
+    const recipientId = notification?.notification_for;
+    const actorId = notification?.user;
+    if (!type || !recipientId || !actorId || isSelfNotification(recipientId, actorId)) {
+        return { sent: false, reason: 'self-or-invalid-notification' };
+    }
+
     try {
-        const type = notification?.type;
-        const recipientId = notification?.notification_for;
-        const actorId = notification?.user;
-        if (!type || !recipientId || !actorId || isSelfNotification(recipientId, actorId)) {
-            return { sent: false, reason: 'self-or-invalid-notification' };
-        }
+        return await withTimeout(async (signal) => {
+            const [recipient, actor, post, publication] = await Promise.all([
+                known.recipient ?? User.findById(recipientId)
+                    .select('personal_info.email notification_preferences account_status.status').lean(),
+                known.actor ?? User.findById(actorId).select('personal_info.fullname personal_info.username').lean(),
+                known.post ?? findContentPost(notification, signal),
+                known.publication ?? (notification.publication
+                    ? Publication.findById(notification.publication).select('slug').lean() : null),
+            ]);
+            signal.throwIfAborted();
 
-        const recipient = await User.findById(recipientId)
-            .select('personal_info.email personal_info.fullname notification_preferences account_status.status')
-            .lean();
-        if (!recipient || !isActiveNotificationRecipient(recipient.account_status) || !recipient.personal_info?.email) {
-            return { sent: false, reason: 'inactive-or-missing-recipient' };
-        }
-        if (!isNotificationEmailEnabled(recipient.notification_preferences, type)) {
-            return { sent: false, reason: 'disabled-by-preferences' };
-        }
+            if (!recipient || !isActiveNotificationRecipient(recipient.account_status) || !recipient.personal_info?.email) {
+                return { sent: false, reason: 'inactive-or-missing-recipient' };
+            }
+            if (!isNotificationEmailEnabled(recipient.notification_preferences, type)) {
+                return { sent: false, reason: 'disabled-by-preferences' };
+            }
+            if (!await reserveCooldown(recipientId, type)) return { sent: false, reason: 'cooldown' };
+            signal.throwIfAborted();
+            if (!await reserveDailySlot(getNotificationEmailDailyLimit())) return { sent: false, reason: 'daily-cap' };
+            signal.throwIfAborted();
 
-        const cooldownAvailable = await reserveCooldown(recipientId, type);
-        if (!cooldownAvailable) return { sent: false, reason: 'cooldown' };
-        const dailyAvailable = await reserveDailySlot(getNotificationEmailDailyLimit());
-        if (!dailyAvailable) return { sent: false, reason: 'daily-cap' };
-
-        const actor = await User.findById(actorId).select('personal_info.fullname personal_info.username').lean();
-        const details = await getContentDetails(notification, actor);
-        await withTimeout(sendNotificationEmail({ to: recipient.personal_info.email, ...details }));
-        return { sent: true };
+            const details = getContentDetails(notification, actor, post, publication);
+            await sendNotificationEmail({ to: recipient.personal_info.email, ...details });
+            return { sent: true };
+        });
     } catch (error) {
         console.error('[NotificationEmail] Delivery failed:', error.message);
         return { sent: false, reason: 'delivery-failed' };

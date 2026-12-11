@@ -409,14 +409,20 @@ export const subscribe = async (req, res) => {
 
         // Notify publication owner
         if (publication.owner.toString() !== subscriber_id) {
-            const notification = await new Notification({
+            const notification = {
                 type: "subscribe",
                 publication: publication_id,
                 notification_for: publication.owner,
                 user: subscriber_id,
-            }).save();
-            emitNotification(req, publication.owner, { type: "subscribe" });
-            await deliverNotificationEmail(notification);
+            };
+            try {
+                void new Notification(notification).save()
+                    .then(() => emitNotification(req, publication.owner, { type: "subscribe" }))
+                    .catch(err => console.error('[Publication] Notification error:', err.message));
+            } catch (err) {
+                console.error('[Publication] Notification error:', err.message);
+            }
+            await deliverNotificationEmail(notification, { publication });
         }
 
         return res.status(200).json({ subscribed: true });

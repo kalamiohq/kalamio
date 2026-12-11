@@ -156,7 +156,6 @@ const userSchema = mongoose.Schema({
         subscribe:        { in_app: { type: Boolean, default: true },  email: { type: Boolean, default: false } },
         mention:          { in_app: { type: Boolean, default: true },  email: { type: Boolean, default: true } },
         poll_vote:        { in_app: { type: Boolean, default: true },  email: { type: Boolean, default: false } },
-        share:            { in_app: { type: Boolean, default: true },  email: { type: Boolean, default: false } },
         comment_like:     { in_app: { type: Boolean, default: true },  email: { type: Boolean, default: false } },
         mute_all:         { type: Boolean, default: false }
     },

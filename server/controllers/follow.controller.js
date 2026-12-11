@@ -22,7 +22,7 @@ export const followUser = async (req, res) => {
         }
 
         // Verify target user exists
-        const targetUser = await User.findById(user_id).select("_id");
+        const targetUser = await User.findById(user_id).select("_id personal_info.email account_status.status notification_preferences");
         if (!targetUser) {
             return res.status(404).json({ error: "User not found" });
         }
@@ -42,14 +42,19 @@ export const followUser = async (req, res) => {
             User.findByIdAndUpdate(user_id, { $inc: { "account_info.total_followers": 1 } })
         ]);
 
-        // Persist and dispatch within the request: Cloud Run may suspend CPU after the response.
-        const notification = await new Notification({
+        const notification = {
             type: "follow",
             notification_for: user_id,
             user: follower_id,
-        }).save();
-        emitNotification(req, user_id, { type: "follow" });
-        await deliverNotificationEmail(notification);
+        };
+        try {
+            void new Notification(notification).save()
+                .then(() => emitNotification(req, user_id, { type: "follow" }))
+                .catch(err => console.error('[Follow] Notification error:', err.message));
+        } catch (err) {
+            console.error('[Follow] Notification error:', err.message);
+        }
+        await deliverNotificationEmail(notification, { recipient: targetUser });
 
         return res.status(200).json({ followed: true });
 
