@@ -189,7 +189,7 @@ export const votePoll = (req, res) => {
                 post.save(),
                 new PollVote({ blog_id, user: user_id, option_index }).save()
             ])
-            .then(([updated]) => {
+            .then(async ([updated]) => {
                 // Push the fresh tally to everyone viewing this post so poll results move live, the
                 // same way likes/comments do (carried under `activity.poll`; the client applies it to
                 // blog.poll). post._id is the room key clients join as blog:<_id>.
@@ -198,25 +198,22 @@ export const votePoll = (req, res) => {
                 // Create notification for poll creator (skip self-vote)
                 const authorId = post.author.toString();
                 if (authorId !== user_id) {
-                    Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" })
-                    .then(existing => {
+                    try {
+                        const existing = await Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" });
                         if (!existing) {
-                            new Notification({
+                            const notification = await new Notification({
                                 type: "poll_vote",
                                 blog: post._id,
                                 notification_for: post.author,
                                 user: user_id,
-                                option_index: option_index,
-                            }).save()
-                             .then(async (notification) => {
-                                // Emit real-time notification via socket
-                                emitNotification(req, post.author, { type: "poll_vote", blog_id });
-                                await deliverNotificationEmail(notification);
-                            })
-                            .catch(err => console.error('[PollVote] Notification error:', err.message));
+                                option_index,
+                            }).save();
+                            emitNotification(req, post.author, { type: "poll_vote", blog_id });
+                            await deliverNotificationEmail(notification);
                         }
-                    })
-                    .catch(err => console.error('[PollVote] Notification lookup error:', err.message));
+                    } catch (err) {
+                        console.error('[PollVote] Notification error:', err.message);
+                    }
                 }
 
                 return res.status(200).json({ poll: updated.poll, voted_option: option_index });
