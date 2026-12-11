@@ -42,17 +42,14 @@ export const followUser = async (req, res) => {
             User.findByIdAndUpdate(user_id, { $inc: { "account_info.total_followers": 1 } })
         ]);
 
-        // Create notification (fire-and-forget)
-        new Notification({
+        // Persist and dispatch within the request: Cloud Run may suspend CPU after the response.
+        const notification = await new Notification({
             type: "follow",
             notification_for: user_id,
             user: follower_id,
-        }).save()
-            .then(async (notification) => {
-                emitNotification(req, user_id, { type: "follow" });
-                await deliverNotificationEmail(notification);
-            })
-            .catch(err => console.error('[Follow] Notification error:', err.message));
+        }).save();
+        emitNotification(req, user_id, { type: "follow" });
+        await deliverNotificationEmail(notification);
 
         return res.status(200).json({ followed: true });
 
