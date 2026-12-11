@@ -125,15 +125,16 @@ export const addComment = (req, res) => {
 
         }
 
-        new Notification(notificationObj).save()
-        .then(async () => {
+        try {
+            const notification = await new Notification(notificationObj).save();
             // Don't push a live notification for acting on your own content.
             if (String(notificationObj.notification_for) !== String(user_id)) {
                 emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
             }
-            await deliverNotificationEmail(notificationObj);
-        })
-        .catch(err => console.error('[Comment] Failed to create notification:', err.message));
+            await deliverNotificationEmail(notification);
+        } catch (err) {
+            console.error('[Comment] Failed to create notification:', err.message);
+        }
 
         return res.status(200).json({
             comment,
