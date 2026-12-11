@@ -2,6 +2,7 @@ import Follow from '../Schema/Follow.js';
 import User from '../Schema/User.js';
 import Notification from '../Schema/Notification.js';
 import { emitNotification } from '../utils/notify.js';
+import { deliverNotificationEmail } from '../services/notification-email.service.js';
 
 /**
  * POST /api/follow
@@ -47,7 +48,10 @@ export const followUser = async (req, res) => {
             notification_for: user_id,
             user: follower_id,
         }).save()
-            .then(() => emitNotification(req, user_id, { type: "follow" }))
+            .then(async (notification) => {
+                emitNotification(req, user_id, { type: "follow" });
+                await deliverNotificationEmail(notification);
+            })
             .catch(err => console.error('[Follow] Notification error:', err.message));
 
         return res.status(200).json({ followed: true });
