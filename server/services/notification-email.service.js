@@ -10,8 +10,21 @@ const DEFAULT_EMAIL_PREFERENCES = { comment: true, reply: true, mention: true, l
 const DEFAULT_DAILY_LIMIT = 100;
 const SEND_TIMEOUT_MS = 3000;
 const COOLDOWN_SECONDS = 300;
-const localCooldowns = new Map();
 const localDailyCounts = new Map();
+
+export const isSelfNotification = (recipientId, actorId) => String(recipientId) === String(actorId);
+export const isActiveNotificationRecipient = (accountStatus) => accountStatus?.status === 'active';
+
+export const createInMemoryCooldownStore = (durationMs = COOLDOWN_SECONDS * 1000) => {
+    const expiries = new Map();
+    return (key, now = Date.now()) => {
+        for (const [entry, expiresAt] of expiries) if (expiresAt <= now) expiries.delete(entry);
+        if ((expiries.get(key) || 0) > now) return false;
+        expiries.set(key, now + durationMs);
+        return true;
+    };
+};
+const reserveLocalCooldown = createInMemoryCooldownStore();
 let redisClient;
 
 export const isNotificationEmailEnabled = (preferences, type) =>
@@ -74,11 +87,7 @@ const reserveCooldown = async (recipientId, type) => {
         console.warn('[NotificationEmail] Cooldown Redis fallback:', error.message);
     }
 
-    const now = Date.now();
-    for (const [entry, expiresAt] of localCooldowns) if (expiresAt <= now) localCooldowns.delete(entry);
-    if ((localCooldowns.get(key) || 0) > now) return false;
-    localCooldowns.set(key, now + COOLDOWN_SECONDS * 1000);
-    return true;
+    return reserveLocalCooldown(key);
 };
 
 const withTimeout = (promise, timeoutMs = SEND_TIMEOUT_MS) => new Promise((resolve, reject) => {
@@ -153,14 +162,14 @@ export const deliverNotificationEmail = async (notification) => {
         const type = notification?.type;
         const recipientId = notification?.notification_for;
         const actorId = notification?.user;
-        if (!type || !recipientId || !actorId || String(recipientId) === String(actorId)) {
+        if (!type || !recipientId || !actorId || isSelfNotification(recipientId, actorId)) {
             return { sent: false, reason: 'self-or-invalid-notification' };
         }
 
         const recipient = await User.findById(recipientId)
             .select('personal_info.email personal_info.fullname notification_preferences account_status.status')
             .lean();
-        if (!recipient || recipient.account_status?.status !== 'active' || !recipient.personal_info?.email) {
+        if (!recipient || !isActiveNotificationRecipient(recipient.account_status) || !recipient.personal_info?.email) {
             return { sent: false, reason: 'inactive-or-missing-recipient' };
         }
         if (!isNotificationEmailEnabled(recipient.notification_preferences, type)) {
