@@ -6,6 +6,7 @@ import Publication from '../Schema/Publication.js';
 import { sendNotificationEmail } from './email.service.js';
 
 const SETTINGS_PATH = '/settings/notification-preferences';
+const DEFAULT_EMAIL_PREFERENCES = { comment: true, reply: true, mention: true, like: false, follow: false, subscribe: false, poll_vote: false, share: false, comment_like: false };
 const DEFAULT_DAILY_LIMIT = 100;
 const SEND_TIMEOUT_MS = 3000;
 const COOLDOWN_SECONDS = 300;
@@ -14,7 +15,7 @@ const localDailyCounts = new Map();
 let redisClient;
 
 export const isNotificationEmailEnabled = (preferences, type) =>
-    Boolean(preferences && preferences.mute_all !== true && preferences[type]?.email === true);
+    Boolean(preferences?.mute_all !== true && (preferences?.[type]?.email ?? DEFAULT_EMAIL_PREFERENCES[type]) === true);
 
 export const getNotificationEmailDailyLimit = (value = process.env.NOTIFICATION_EMAIL_DAILY_LIMIT) => {
     const parsed = Number.parseInt(value, 10);
@@ -94,7 +95,7 @@ const getContentDetails = async (notification, actor) => {
 
     if (notification.type === 'follow') {
         const username = actor?.personal_info?.username;
-        contentUrl = username ? `${base}/@ ${encodeURIComponent(username)}`.replace('/@ ', '/@') : base;
+        contentUrl = username ? `${base}/@${encodeURIComponent(username)}` : base;
         subject = 'You have a new follower';
         message = `${actorName} started following you.`;
     } else if (notification.blog) {
@@ -162,10 +163,9 @@ export const deliverNotificationEmail = async (notification) => {
             return { sent: false, reason: 'disabled-by-preferences' };
         }
 
-        const [cooldownAvailable, dailyAvailable] = await Promise.all([
-            reserveCooldown(recipientId, type),
-            reserveDailySlot(recipientId, getNotificationEmailDailyLimit()),
-        ]);
+        const cooldownAvailable = await reserveCooldown(recipientId, type);
+        if (!cooldownAvailable) return { sent: false, reason: 'cooldown' };
+        const dailyAvailable = await reserveDailySlot(recipientId, getNotificationEmailDailyLimit());
         if (!cooldownAvailable || !dailyAvailable) {
             return { sent: false, reason: !dailyAvailable ? 'daily-cap' : 'cooldown' };
         }
