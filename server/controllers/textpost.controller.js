@@ -9,7 +9,7 @@ import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
 // Create or update a text post
-export const createTextPost = (req, res) => {
+export const createTextPost = async (req, res) => {
 
     let authorId = req.user;
 
@@ -110,65 +110,45 @@ export const createTextPost = (req, res) => {
             publication: publication || undefined,
         })
 
-        post.save().then(async post => {
+        try {
+            const savedPost = await post.save();
+            await User.findOneAndUpdate({ _id: authorId }, { $push: { blogs: savedPost._id } });
 
-        // If post is linked to a publication, no longer increment its post count for text posts
-
-        User.findOneAndUpdate({ _id: authorId }, { $push : { "blogs": post._id } })
-        .then(user => {
-            // Process mentions for text posts if not draft
+            // Process mentions before responding so Cloud Run keeps CPU available for SMTP delivery.
             if (text_content && !draft) {
-                const mentionRegex = /@([\w](?:[\w.]*[\w])?)/g;
-                const mentions = [...text_content.matchAll(mentionRegex)].map(m => m[1]);
-                const uniqueUsernames = [...new Set(mentions)];
-                
-                console.log('[Mention] Detected usernames:', uniqueUsernames);
-                
-                if (uniqueUsernames.length > 0) {
-                    User.find({ "personal_info.username": { $in: uniqueUsernames } })
-                        .select("_id personal_info.username")
-                        .then(async users => {
-                            console.log('[Mention] Found users:', users.map(u => ({ id: u._id, username: u.personal_info.username })));
-                            console.log('[Mention] Author ID:', authorId);
-                            for (let u of users) {
-                                if (u._id.toString() === authorId.toString()) {
-                                    console.log('[Mention] Skipping self-mention for:', u.personal_info.username);
-                                    continue;
-                                }
-                                try {
-                                    const exists = await Notification.exists({ type: "mention", blog: post._id, notification_for: u._id });
-                                    if (!exists) {
-                                        const notification = await new Notification({
-                                            type: "mention",
-                                            blog: post._id,
-                                            notification_for: u._id,
-                                            user: authorId
-                                        }).save();
-                                        emitNotification(req, u._id, { type: "mention" });
-                                        await deliverNotificationEmail(notification);
-                                        console.log('[Mention] ✅ Notification created for:', u.personal_info.username);
-                                    } else {
-                                        console.log('[Mention] Notification already exists for:', u.personal_info.username);
-                                    }
-                                } catch (err) {
-                                    console.error('[Mention] ❌ Failed to create notification for:', u.personal_info.username, err.message);
-                                }
-                            }
-                        })
-                        .catch(err => console.error("[Mention] ❌ User lookup error:", err.message));
+                const mentionRegex = /@([\\w](?:[\\w.]*[\\w])?)/g;
+                const uniqueUsernames = [...new Set([...text_content.matchAll(mentionRegex)].map(match => match[1]))];
+                if (uniqueUsernames.length) {
+                    const users = await User.find({ "personal_info.username": { $in: uniqueUsernames } })
+                        .select("_id personal_info.username");
+                    for (const mentionedUser of users) {
+                        if (String(mentionedUser._id) === String(authorId)) continue;
+                        try {
+                            const exists = await Notification.exists({
+                                type: "mention",
+                                blog: savedPost._id,
+                                notification_for: mentionedUser._id
+                            });
+                            if (exists) continue;
+                            const notification = await new Notification({
+                                type: "mention",
+                                blog: savedPost._id,
+                                notification_for: mentionedUser._id,
+                                user: authorId
+                            }).save();
+                            emitNotification(req, mentionedUser._id, { type: "mention" });
+                            await deliverNotificationEmail(notification);
+                        } catch (err) {
+                            console.error('[Mention] Failed to notify:', mentionedUser.personal_info.username, err.message);
+                        }
+                    }
                 }
             }
-
-            return res.status(200).json({ id: post.blog_id })
-        })
-        .catch(err => {
-            return res.status(500).json({ error: "Failed to update total posts number" })
-        })
-
-        })
-        .catch(err => {
-            return res.status(500).json({ error: err.message })
-        })
+            return res.status(200).json({ id: savedPost.blog_id });
+        } catch (err) {
+            console.error('[TextPost] Failed to create post:', err.message);
+            return res.status(500).json({ error: err.message });
+        }
 
     }
 
