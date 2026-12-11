@@ -204,21 +204,30 @@ export function buildOtpEmailText({ heading, message, otp, footer }) {
 
 
 /**
- * Sends a branded activity notification. Notification links are deliberately supplied by the
- * notification service so this transport layer does not need to know about database models.
+ * Sends a branded activity notification using the same layout and multipart text builder as OTP mail.
+ * Notification-specific links replace the OTP panel and footer copy without duplicating the brand shell.
  */
 export const sendNotificationEmail = async ({ to, subject, heading, message, contentUrl, settingsUrl }) => {
-    const safeContentUrl = escapeHtml(contentUrl);
-    const safeSettingsUrl = escapeHtml(settingsUrl);
-    const html = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"></head>
-<body style="margin:0;padding:0;background-color:${PAPER};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPER}" style="border-collapse:collapse;background-color:${PAPER};"><tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" align="center" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;border-collapse:separate;border-spacing:0;border:1px solid ${LINE};border-radius:14px;background-color:#FFFFFF;">
-<tr><td bgcolor="${INK}" style="background-color:${INK};border-radius:13px 13px 0 0;border-bottom:3px solid ${ORANGE};padding:24px 32px 22px;"><a href="${SITE}" style="text-decoration:none;"><img src="${WORDMARK}" width="128" height="25" alt="Kalamio" style="display:block;border:0;width:128px;height:25px;"></a></td></tr>
-<tr><td style="padding:32px;font-family:${FONT};font-size:15px;line-height:24px;color:${INK};"><h1 style="margin:0 0 12px;font-size:24px;line-height:32px;font-weight:600;color:${INK};">${escapeHtml(heading)}</h1><p style="margin:0 0 24px;">${escapeHtml(message)}</p><p style="margin:0 0 24px;"><a href="${safeContentUrl}" style="display:inline-block;padding:12px 20px;background:${ORANGE};color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">View on Kalamio</a></p><p style="margin:0;font-size:13px;color:${MUTED};">You received this email because of your notification preferences. <a href="${safeSettingsUrl}" style="color:${INK};">Manage notification settings</a>.</p></td></tr>
-<tr><td bgcolor="${PANEL}" style="background-color:${PANEL};border-top:1px solid ${LINE};border-radius:0 0 13px 13px;padding:18px 32px 20px;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED};"><strong style="color:${INK};">Kalamio</strong> &middot; Write to the world.<br>${FOOTER_LINKS_HTML}</td></tr>
-</table></td></tr></table></body></html>`;
-    const text = [heading, '', message, '', `View on Kalamio: ${contentUrl}`, `Notification settings: ${settingsUrl}`, '', '-- ', 'Kalamio · Write to the world.', SITE, ''].join('\n');
-    await getTransporter().sendMail({ from: fromAddress(), to, subject: `${subject} — Kalamio`, text, html });
+    const footer = 'You received this email because of your notification preferences.';
+    let html = buildOtpEmailHtml({ heading, message, otp: 'View on Kalamio', footer });
+    html = html.replace(
+        '<span style="-webkit-user-select:all;user-select:all;">View on Kalamio</span>',
+        `<a href="${escapeHtml(contentUrl)}" style="color:${INK};font-weight:600;text-decoration:none;">View on Kalamio</a>`,
+    );
+    html = html.replace(
+        `<p style="margin:0;">${footer}</p>`,
+        `<p style="margin:0;">${footer} <a href="${escapeHtml(settingsUrl)}" style="color:${INK};">Manage notification settings</a>.</p>`,
+    );
+
+    let text = buildOtpEmailText({ heading, message, otp: 'View on Kalamio', footer });
+    text = text.replace('View on Kalamio', `View on Kalamio: ${contentUrl}`);
+    text = text.replace(footer, `${footer} Manage notification settings: ${settingsUrl}`);
+
+    await getTransporter().sendMail({
+        from: fromAddress(),
+        to,
+        subject: `${subject} — Kalamio`,
+        text,
+        html,
+    });
 };
