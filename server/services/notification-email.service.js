@@ -6,7 +6,17 @@ import Publication from '../Schema/Publication.js';
 import { sendNotificationEmail } from './email.service.js';
 
 const SETTINGS_PATH = '/settings/notification-preferences';
-const DEFAULT_EMAIL_PREFERENCES = { comment: true, reply: true, mention: true, like: false, follow: false, subscribe: false, poll_vote: false, share: false, comment_like: false };
+const DEFAULT_EMAIL_PREFERENCES = {
+    comment: true,
+    reply: true,
+    mention: true,
+    like: false,
+    follow: false,
+    subscribe: false,
+    poll_vote: false,
+    share: false,
+    comment_like: false,
+};
 const DEFAULT_DAILY_LIMIT = 100;
 const SEND_TIMEOUT_MS = 3000;
 const COOLDOWN_SECONDS = 300;
@@ -49,7 +59,7 @@ const getRedis = () => {
     return redisClient;
 };
 
-const reserveDailySlot = async (recipientId, limit) => {
+const reserveDailySlot = async (limit) => {
     if (limit === 0) return false;
     const day = new Date().toISOString().slice(0, 10);
     const key = `notification-email:daily:${day}`;
@@ -178,10 +188,8 @@ export const deliverNotificationEmail = async (notification) => {
 
         const cooldownAvailable = await reserveCooldown(recipientId, type);
         if (!cooldownAvailable) return { sent: false, reason: 'cooldown' };
-        const dailyAvailable = await reserveDailySlot(recipientId, getNotificationEmailDailyLimit());
-        if (!cooldownAvailable || !dailyAvailable) {
-            return { sent: false, reason: !dailyAvailable ? 'daily-cap' : 'cooldown' };
-        }
+        const dailyAvailable = await reserveDailySlot(getNotificationEmailDailyLimit());
+        if (!dailyAvailable) return { sent: false, reason: 'daily-cap' };
 
         const actor = await User.findById(actorId).select('personal_info.fullname personal_info.username').lean();
         const details = await getContentDetails(notification, actor);
