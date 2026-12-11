@@ -4,6 +4,7 @@ import User from '../Schema/User.js';
 import Notification from '../Schema/Notification.js';
 import Publication from '../Schema/Publication.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
+import { deliverNotificationEmail } from '../services/notification-email.service.js';
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
@@ -137,13 +138,14 @@ export const createTextPost = (req, res) => {
                                 try {
                                     const exists = await Notification.exists({ type: "mention", blog: post._id, notification_for: u._id });
                                     if (!exists) {
-                                        await new Notification({
+                                        const notification = await new Notification({
                                             type: "mention",
                                             blog: post._id,
                                             notification_for: u._id,
                                             user: authorId
                                         }).save();
                                         emitNotification(req, u._id, { type: "mention" });
+                                        await deliverNotificationEmail(notification);
                                         console.log('[Mention] ✅ Notification created for:', u.personal_info.username);
                                     } else {
                                         console.log('[Mention] Notification already exists for:', u.personal_info.username);
@@ -226,9 +228,10 @@ export const votePoll = (req, res) => {
                                 user: user_id,
                                 option_index: option_index,
                             }).save()
-                            .then(() => {
+                             .then(async (notification) => {
                                 // Emit real-time notification via socket
                                 emitNotification(req, post.author, { type: "poll_vote", blog_id });
+                                await deliverNotificationEmail(notification);
                             })
                             .catch(err => console.error('[PollVote] Notification error:', err.message));
                         }
