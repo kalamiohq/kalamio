@@ -12,6 +12,8 @@ const DEFAULTS = {
     follow:           { in_app: true,  email: false },
     subscribe:        { in_app: true,  email: false },
     mention:          { in_app: true,  email: true },
+    poll_vote:        { in_app: true,  email: false },
+    comment_like:     { in_app: true,  email: false },
     mute_all: false
 };
 

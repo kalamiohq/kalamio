@@ -6,6 +6,7 @@ import Post from '../Schema/Post.js';
 import Blog from '../Schema/Blog.js';
 import TextPost from '../Schema/TextPost.js';
 import { emitNotification } from '../utils/notify.js';
+import { deliverNotificationEmail } from '../services/notification-email.service.js';
 
 // ────────────────────────────────────────────────────────
 // PUBLICATION CRUD
@@ -408,13 +409,20 @@ export const subscribe = async (req, res) => {
 
         // Notify publication owner
         if (publication.owner.toString() !== subscriber_id) {
-            new Notification({
+            const notification = {
                 type: "subscribe",
+                publication: publication_id,
                 notification_for: publication.owner,
                 user: subscriber_id,
-            }).save()
-                .then(() => emitNotification(req, publication.owner, { type: "subscribe" }))
-                .catch(err => console.error('[Publication] Notification error:', err.message));
+            };
+            try {
+                void new Notification(notification).save()
+                    .then(() => emitNotification(req, publication.owner, { type: "subscribe" }))
+                    .catch(err => console.error('[Publication] Notification error:', err.message));
+            } catch (err) {
+                console.error('[Publication] Notification error:', err.message);
+            }
+            await deliverNotificationEmail(notification, { publication });
         }
 
         return res.status(200).json({ subscribed: true });

@@ -3,6 +3,7 @@ import Post from '../Schema/Post.js';
 import Notification from '../Schema/Notification.js';
 import Like from '../Schema/Like.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
+import { deliverNotificationEmail } from '../services/notification-email.service.js';
 import sanitizeHtml from 'sanitize-html';
 
 // Delete comments helper (recursive). `req` is threaded through so the post-decrement count can be
@@ -90,13 +91,14 @@ export const addComment = (req, res) => {
         // cached feed when res.json fires, so the count increment must be committed BEFORE we
         // respond — otherwise a concurrent feed request could re-cache the pre-comment count for a
         // full TTL. Failure still only logs (the comment itself saved fine).
-        await Post.findOneAndUpdate({ _id }, {
+        const post = await Post.findOneAndUpdate({ _id }, {
             $push: { "comments": commentFile._id },
             $inc: { "activity.total_comments": 1, "activity.total_parent_comments": replying_to ? 0 : 1  }
         }, { returnDocument: 'after' })
         .then(updated => {
             // Push the new comment count to everyone viewing this post (live counts).
             if (updated) emitBlogUpdate(req, updated._id, { total_comments: updated.activity.total_comments });
+            return updated;
         })
         .catch(err => console.error('[Comment] Failed to update blog:', err.message));
 
@@ -125,13 +127,17 @@ export const addComment = (req, res) => {
         }
 
         new Notification(notificationObj).save()
-        .then(() => {
-            // Don't push a live notification for acting on your own content.
-            if (String(notificationObj.notification_for) !== String(user_id)) {
-                emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
-            }
-        })
-        .catch(err => console.error('[Comment] Failed to create notification:', err.message));
+            .then(() => {
+                if (String(notificationObj.notification_for) !== String(user_id)) {
+                    emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
+                }
+            })
+            .catch(err => console.error('[Comment] Failed to create notification:', err.message));
+        // The post author for email delivery comes from the stored post.
+        const emailRecipient = replying_to ? notificationObj.notification_for : post?.author;
+        if (emailRecipient) {
+            await deliverNotificationEmail({ ...notificationObj, notification_for: emailRecipient }, { post });
+        }
 
         return res.status(200).json({
             comment,
@@ -396,7 +402,7 @@ export const likeComment = async (req, res) => {
 
             // Notification is only the author's inbox item now; deleting it can't unlike anything.
             if (String(comment.commented_by) !== String(user_id)) {
-                await new Notification({
+                const notification = await new Notification({
                     type: "comment_like",
                     blog: comment.blog_id,
                     comment: _id,
@@ -404,6 +410,7 @@ export const likeComment = async (req, res) => {
                     user: user_id
                 }).save();
                 emitNotification(req, comment.commented_by, { type: "comment_like" });
+                await deliverNotificationEmail(notification);
             }
             return res.status(200).json({ liked_by_user: true, total_likes: comment.activity.total_likes });
         } else {

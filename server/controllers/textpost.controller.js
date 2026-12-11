@@ -4,11 +4,18 @@ import User from '../Schema/User.js';
 import Notification from '../Schema/Notification.js';
 import Publication from '../Schema/Publication.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
+import {
+    deliverNotificationEmail,
+    isActiveNotificationRecipient,
+    isNotificationEmailEnabled,
+} from '../services/notification-email.service.js';
+
+const MENTION_EMAIL_LIMIT = 5;
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
 // Create or update a text post
-export const createTextPost = (req, res) => {
+export const createTextPost = async (req, res) => {
 
     let authorId = req.user;
 
@@ -109,64 +116,53 @@ export const createTextPost = (req, res) => {
             publication: publication || undefined,
         })
 
-        post.save().then(async post => {
+        try {
+            const savedPost = await post.save();
+            const actor = await User.findOneAndUpdate({ _id: authorId }, { $push: { blogs: savedPost._id } });
 
-        // If post is linked to a publication, no longer increment its post count for text posts
-
-        User.findOneAndUpdate({ _id: authorId }, { $push : { "blogs": post._id } })
-        .then(user => {
-            // Process mentions for text posts if not draft
             if (text_content && !draft) {
-                const mentionRegex = /@([\w](?:[\w.]*[\w])?)/g;
-                const mentions = [...text_content.matchAll(mentionRegex)].map(m => m[1]);
-                const uniqueUsernames = [...new Set(mentions)];
-                
-                console.log('[Mention] Detected usernames:', uniqueUsernames);
-                
-                if (uniqueUsernames.length > 0) {
-                    User.find({ "personal_info.username": { $in: uniqueUsernames } })
-                        .select("_id personal_info.username")
-                        .then(async users => {
-                            console.log('[Mention] Found users:', users.map(u => ({ id: u._id, username: u.personal_info.username })));
-                            console.log('[Mention] Author ID:', authorId);
-                            for (let u of users) {
-                                if (u._id.toString() === authorId.toString()) {
-                                    console.log('[Mention] Skipping self-mention for:', u.personal_info.username);
-                                    continue;
-                                }
-                                try {
-                                    const exists = await Notification.exists({ type: "mention", blog: post._id, notification_for: u._id });
-                                    if (!exists) {
-                                        await new Notification({
-                                            type: "mention",
-                                            blog: post._id,
-                                            notification_for: u._id,
-                                            user: authorId
-                                        }).save();
-                                        emitNotification(req, u._id, { type: "mention" });
-                                        console.log('[Mention] ✅ Notification created for:', u.personal_info.username);
-                                    } else {
-                                        console.log('[Mention] Notification already exists for:', u.personal_info.username);
-                                    }
-                                } catch (err) {
-                                    console.error('[Mention] ❌ Failed to create notification for:', u.personal_info.username, err.message);
-                                }
+                try {
+                    const usernames = new Set();
+                    for (const match of text_content.matchAll(/@(\w[\w.]*)/g)) {
+                        let end = match[1].length;
+                        while (match[1][end - 1] === '.') end--;
+                        usernames.add(match[1].slice(0, end));
+                    }
+                    if (usernames.size) {
+                        const users = await User.find({ "personal_info.username": { $in: [...usernames] } })
+                            .select("_id personal_info.username personal_info.email account_status.status notification_preferences");
+                        const recipients = users.filter(user => String(user._id) !== String(authorId));
+                        const emailJobs = [];
+                        for (const recipient of recipients) {
+                            const notification = {
+                                type: "mention",
+                                blog: savedPost._id,
+                                notification_for: recipient._id,
+                                user: authorId,
+                            };
+                            new Notification(notification).save()
+                                .then(() => emitNotification(req, recipient._id, { type: "mention" }))
+                                .catch(err => console.error('[Mention] Notification error:', err.message));
+                            if (
+                                emailJobs.length < MENTION_EMAIL_LIMIT
+                                && isActiveNotificationRecipient(recipient.account_status)
+                                && recipient.personal_info?.email
+                                && isNotificationEmailEnabled(recipient.notification_preferences, "mention")
+                            ) {
+                                emailJobs.push(deliverNotificationEmail(notification, { actor, recipient, post: savedPost }));
                             }
-                        })
-                        .catch(err => console.error("[Mention] ❌ User lookup error:", err.message));
+                        }
+                        await Promise.all(emailJobs);
+                    }
+                } catch (err) {
+                    console.error('[Mention] Notification error:', err.message);
                 }
             }
-
-            return res.status(200).json({ id: post.blog_id })
-        })
-        .catch(err => {
-            return res.status(500).json({ error: "Failed to update total posts number" })
-        })
-
-        })
-        .catch(err => {
-            return res.status(500).json({ error: err.message })
-        })
+            return res.status(200).json({ id: savedPost.blog_id });
+        } catch (err) {
+            console.error('[TextPost] Failed to create post:', err.message);
+            return res.status(500).json({ error: err.message });
+        }
 
     }
 
@@ -207,7 +203,7 @@ export const votePoll = (req, res) => {
                 post.save(),
                 new PollVote({ blog_id, user: user_id, option_index }).save()
             ])
-            .then(([updated]) => {
+            .then(async ([updated]) => {
                 // Push the fresh tally to everyone viewing this post so poll results move live, the
                 // same way likes/comments do (carried under `activity.poll`; the client applies it to
                 // blog.poll). post._id is the room key clients join as blog:<_id>.
@@ -216,24 +212,24 @@ export const votePoll = (req, res) => {
                 // Create notification for poll creator (skip self-vote)
                 const authorId = post.author.toString();
                 if (authorId !== user_id) {
-                    Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" })
-                    .then(existing => {
+                    try {
+                        const existing = await Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" });
                         if (!existing) {
-                            new Notification({
+                            const notification = {
                                 type: "poll_vote",
                                 blog: post._id,
                                 notification_for: post.author,
                                 user: user_id,
-                                option_index: option_index,
-                            }).save()
-                            .then(() => {
-                                // Emit real-time notification via socket
-                                emitNotification(req, post.author, { type: "poll_vote", blog_id });
-                            })
-                            .catch(err => console.error('[PollVote] Notification error:', err.message));
+                                option_index,
+                            };
+                            new Notification(notification).save()
+                                .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }))
+                                .catch(err => console.error('[PollVote] Notification error:', err.message));
+                            await deliverNotificationEmail(notification, { post });
                         }
-                    })
-                    .catch(err => console.error('[PollVote] Notification lookup error:', err.message));
+                    } catch (err) {
+                        console.error('[PollVote] Notification error:', err.message);
+                    }
                 }
 
                 return res.status(200).json({ poll: updated.poll, voted_option: option_index });

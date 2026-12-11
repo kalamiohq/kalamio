@@ -117,7 +117,7 @@ const escapeHtml = (value) => String(value)
  * band, the heading and message, the code in a panel, the small print, then the brand footer.
  * The code is one unbroken string so it copies cleanly. Text arguments are HTML-escaped.
  */
-export function buildOtpEmailHtml({ heading, message, otp, footer }) {
+function buildBrandedEmailHtml({ heading, message, panelHtml, footerHtml }) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -145,18 +145,10 @@ export function buildOtpEmailHtml({ heading, message, otp, footer }) {
             <p style="margin:0;">${escapeHtml(message)}</p>
           </td>
         </tr>
-        <tr>
-          <td style="padding:24px 32px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PANEL}" style="border-collapse:separate;border-spacing:0;background-color:${PANEL};border-left:3px solid ${ORANGE};border-radius:10px;">
-              <tr>
-                <td style="padding:16px 20px;font-family:${FONT};font-size:32px;line-height:40px;font-weight:700;letter-spacing:6px;color:${INK};"><span style="-webkit-user-select:all;user-select:all;">${escapeHtml(otp)}</span></td>
-              </tr>
-            </table>
-          </td>
-        </tr>
+        ${panelHtml}
         <tr>
           <td style="padding:20px 32px 32px;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">
-            <p style="margin:0;">${escapeHtml(footer)}</p>
+            <p style="margin:0;">${footerHtml}</p>
           </td>
         </tr>
         <tr>
@@ -176,6 +168,19 @@ export function buildOtpEmailHtml({ heading, message, otp, footer }) {
 </table>
 </body>
 </html>`;
+}
+
+export function buildOtpEmailHtml({ heading, message, otp, footer }) {
+    const panelHtml = `<tr>
+          <td style="padding:24px 32px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PANEL}" style="border-collapse:separate;border-spacing:0;background-color:${PANEL};border-left:3px solid ${ORANGE};border-radius:10px;">
+              <tr>
+                <td style="padding:16px 20px;font-family:${FONT};font-size:32px;line-height:40px;font-weight:700;letter-spacing:6px;color:${INK};"><span style="-webkit-user-select:all;user-select:all;">${escapeHtml(otp)}</span></td>
+              </tr>
+            </table>
+          </td>
+        </tr>`;
+    return buildBrandedEmailHtml({ heading, message, panelHtml, footerHtml: escapeHtml(footer) });
 }
 
 /**
@@ -201,3 +206,28 @@ export function buildOtpEmailText({ heading, message, otp, footer }) {
         '',
     ].join('\n');
 }
+
+
+/** Sends a branded activity email with links to the content and settings. */
+export const sendNotificationEmail = async ({ to, subject, heading, message, contentUrl, settingsUrl }) => {
+    const footer = 'You received this email because of your notification preferences.';
+    const panelHtml = `<tr><td style="padding:24px 32px 0;">
+      <a href="${escapeHtml(contentUrl)}" style="display:inline-block;padding:12px 18px;background:${ORANGE};color:#FFFFFF;font-family:${FONT};font-size:15px;line-height:20px;font-weight:600;text-decoration:none;border-radius:8px;">View on Kalamio</a>
+    </td></tr>`;
+    const footerHtml = `${escapeHtml(footer)} <a href="${escapeHtml(settingsUrl)}" style="color:${INK};">Manage notification settings</a>.`;
+    const html = buildBrandedEmailHtml({ heading, message, panelHtml, footerHtml });
+    const text = buildOtpEmailText({
+        heading,
+        message,
+        otp: `View on Kalamio: ${contentUrl}`,
+        footer: `${footer} Notification settings: ${settingsUrl}`,
+    });
+
+    await getTransporter().sendMail({
+        from: fromAddress(),
+        to,
+        subject: `${subject} — Kalamio`,
+        text,
+        html,
+    });
+};
