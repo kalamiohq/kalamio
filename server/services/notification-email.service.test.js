@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getNotificationEmailDailyLimit, isNotificationEmailEnabled } from './notification-email.service.js';
+import { createInMemoryCooldownStore, getNotificationEmailDailyLimit, isActiveNotificationRecipient, isNotificationEmailEnabled, isSelfNotification } from './notification-email.service.js';
 
 describe('notification email policy', () => {
     it('respects mute_all before individual email preferences', () => {
@@ -32,4 +32,24 @@ describe('notification email policy', () => {
     it('rejects negative limits in favour of the safe default', () => {
         expect(getNotificationEmailDailyLimit('-1')).toBe(100);
     });
+
+    it('never sends an email for an actor notifying themselves', () => {
+        expect(isSelfNotification('user-1', 'user-1')).toBe(true);
+        expect(isSelfNotification('user-1', 'user-2')).toBe(false);
+    });
+
+    it('skips accounts that are not active', () => {
+        expect(isActiveNotificationRecipient({ status: 'active' })).toBe(true);
+        expect(isActiveNotificationRecipient({ status: 'deactivated' })).toBe(false);
+        expect(isActiveNotificationRecipient(undefined)).toBe(false);
+    });
+
+    it('applies a per-key cooldown and allows a retry after expiry', () => {
+        const reserve = createInMemoryCooldownStore(1000);
+        expect(reserve('recipient:comment', 100)).toBe(true);
+        expect(reserve('recipient:comment', 500)).toBe(false);
+        expect(reserve('recipient:reply', 500)).toBe(true);
+        expect(reserve('recipient:comment', 1200)).toBe(true);
+    });
+
 });
