@@ -7,9 +7,11 @@ import { storeInSession } from "../common/session";
 import { applyTheme } from "../common/theme";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
+import { useTranslation } from "react-i18next";
 import { useNewNotification, useUnreadMessages } from "../hooks/queries";
 
 const Navbar = () => {
+    const { t } = useTranslation();
 
     const [ searchBoxVisibility, setSearchBoxVisibility ] = useState(false)
     const [ userNavPanel, setUserNavPanel ] = useState(false);
@@ -62,7 +64,7 @@ const Navbar = () => {
                 <div className={"absolute w-full left-0 top-full mt-0.5 border-b border-border py-4 px-[5vw] md:border-0 md:block md:relative md:inset-0 md:p-0 md:w-auto md:show md:bg-transparent md:backdrop-blur-none " + (searchBoxVisibility ? "show" : "hide")} style={{ background: 'rgb(var(--c-white) / 0.9)', backdropFilter: 'blur(16px)' }}>
                     <input 
                         type="text"
-                        placeholder="Search"
+                        placeholder={t("common.search")}
                         className="w-full md:w-auto bg-grey p-4 pl-6 pr-[12%] md:pr-6 rounded-full placeholder:text-dark-grey md:pl-12 border border-transparent focus:border-border focus:bg-surface transition-all"
                         onKeyDown={handleSearch}  
                     />
@@ -79,13 +81,13 @@ const Navbar = () => {
 
                     <Link to="/editor" className="hidden md:flex gap-2 items-center btn-brand py-2 px-5 text-base">
                         <Icon name="edit_note" />
-                        <p>Write</p>
+                        <p>{t("common.write")}</p>
                     </Link>
 
                     <button 
                         className="w-12 h-12 rounded-full bg-grey relative hover:bg-grey/80 flex items-center justify-center transition-colors"
                         onClick={changeTheme}
-                        aria-label="Toggle theme"
+                        aria-label={t("common.toggleTheme")}
                     >
                         <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-2xl" />
                     </button>
@@ -116,7 +118,7 @@ const Navbar = () => {
 
                             <div className="relative" onClick={handleUserNavPanel} onBlur={handleBlur}>
                                 <button className="w-12 h-12 mt-1">
-                                    <Avatar src={profile_img} alt="Profile" size={44} />
+                                    <Avatar src={profile_img} alt={t("common.profile")} size={44} />
                                 </button>
 
                                 {
@@ -128,11 +130,11 @@ const Navbar = () => {
                         :
                         <>    
                             <Link to="/signin" className="btn-dark py-2">
-                                Sign In
+                                {t("common.signIn")}
                             </Link>
 
                             <Link to="/signup" className="btn-light py-2 hidden md:block">
-                                Sign Up
+                                {t("common.signUp")}
                             </Link>
                         </>
                     }

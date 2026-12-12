@@ -12,40 +12,43 @@ import KeepReading from "./keep-reading.component";
 import TextPostComposer from "./text-post-composer.component";
 import Avatar from "./Avatar";
 import { useUnreadMessages, useNewNotification } from "../hooks/queries";
+import { useTranslation } from "react-i18next";
 
 const navItems = [
-    { to: "/", icon: "home", label: "Home", end: true },
-    { to: "/reads", icon: "auto_stories", label: "Articles" },
-    { to: "/subscriptions", icon: "subscriptions", label: "Subscriptions", authOnly: true },
-    { to: "/dashboard/publications", icon: "import_contacts", label: "Publications", authOnly: true },
-    { to: "/collections", icon: "collections_bookmark", label: "Collections", authOnly: true },
-    { to: "/dashboard/notifications", icon: "notifications", label: "Activity", authOnly: true },
-    { to: "/messages", icon: "forum", label: "Chat", authOnly: true },
+{ to: "/", icon: "home", label: "home", end: true },
+    { to: "/reads", icon: "auto_stories", label: "articles" },
+    { to: "/subscriptions", icon: "subscriptions", label: "subscriptions", authOnly: true },
+    { to: "/dashboard/publications", icon: "import_contacts", label: "publications", authOnly: true },
+    { to: "/collections", icon: "collections_bookmark", label: "collections", authOnly: true },
+    { to: "/dashboard/notifications", icon: "notifications", label: "activity", authOnly: true },
+    { to: "/messages", icon: "forum", label: "chat", authOnly: true },
 ];
 
 const dashboardItems = [
-    { to: "/dashboard/blogs", icon: "article", label: "Blogs" },
-    { to: "/dashboard/drafts", icon: "draft", label: "Drafts" },
-    { to: "/dashboard/bookmarks", icon: "collections_bookmark", label: "Collections" },
-    { to: "/dashboard/notifications", icon: "notifications", label: "Activity", showBadge: true },
+    { to: "/dashboard/blogs", icon: "article", label: "blogs" },
+    { to: "/dashboard/drafts", icon: "draft", label: "drafts" },
+    { to: "/dashboard/bookmarks", icon: "collections_bookmark", label: "collections" },
+    { to: "/dashboard/notifications", icon: "notifications", label: "activity", showBadge: true },
 
-    { to: "/dashboard/publications", icon: "import_contacts", label: "Publications" },
-    { to: "/dashboard/analytics", icon: "bar_chart", label: "Analytics" },
-    { to: "/messages", icon: "forum", label: "Chat" },
-    { to: "/editor", icon: "edit_note", label: "Write" },
+    { to: "/dashboard/publications", icon: "import_contacts", label: "publications" },
+    { to: "/dashboard/analytics", icon: "bar_chart", label: "analytics" },
+    { to: "/messages", icon: "forum", label: "chat" },
+    { to: "/editor", icon: "edit_note", label: "write" },
 ];
 
 const settingsItems = [
-    { to: "/settings/profile", icon: "person", label: "Profile" },
-    { to: "/settings/edit-profile", icon: "edit", label: "Edit Profile" },
-    { to: "/settings/change-password", icon: "lock", label: "Change Password" },
-    { to: "/settings/notification-preferences", icon: "notifications_active", label: "Notifications" },
-    { to: "/settings/privacy", icon: "shield", label: "Privacy" },
-    { to: "/settings/blocked-users", icon: "block", label: "Blocked Users" },
-    { to: "/settings/account", icon: "manage_accounts", label: "Account" },
+    { to: "/settings/profile", icon: "person", label: "profile" },
+    { to: "/settings/edit-profile", icon: "edit", label: "editProfile" },
+    { to: "/settings/change-password", icon: "lock", label: "changePassword" },
+    { to: "/settings/notification-preferences", icon: "notifications_active", label: "notifications" },
+    { to: "/settings/language", icon: "language", label: "language" },
+    { to: "/settings/privacy", icon: "shield", label: "privacy" },
+    { to: "/settings/blocked-users", icon: "block", label: "blockedUsers" },
+    { to: "/settings/account", icon: "manage_accounts", label: "account" },
 ];
 
 const LeftSidebar = () => {
+    const { t } = useTranslation();
 
     const { userAuth: { access_token, profile_img, username, fullname }, setUserAuth } = useContext(UserContext);
     const { theme, setTheme } = useContext(ThemeContext);
@@ -118,12 +121,12 @@ const LeftSidebar = () => {
                     {/* Back to Home button (replaces logo) */}
                     <Link to="/" className="left-sidebar__back-btn">
                         <Icon name="arrow_back" className="text-[20px]" />
-                        <span>Back to Home</span>
+                        <span>{t("navigation.backToHome")}</span>
                     </Link>
 
                     {/* Dashboard nav section */}
                     <nav className="left-sidebar__nav left-sidebar__nav--sectioned">
-                        <h3 className="left-sidebar__section-header">Dashboard</h3>
+                        <h3 className="left-sidebar__section-header">{t("navigation.dashboard")}</h3>
                         {dashboardItems.map(({ to, icon, label, showBadge }) => {
                             const searchParams = new URLSearchParams(location.search);
                             const currentTab = searchParams.get("tab");
@@ -152,12 +155,12 @@ const LeftSidebar = () => {
                                             <span className="notification-badge !w-2 !h-2 !top-0 !right-0"></span>
                                         )}
                                     </div>
-                                    <span>{label}</span>
+                                    <span>{t(`navigation.${label}`)}</span>
                                 </Link>
                             );
                         })}
 
-                        <h3 className="left-sidebar__section-header left-sidebar__section-header--spaced">Settings</h3>
+                        <h3 className="left-sidebar__section-header left-sidebar__section-header--spaced">{t("common.settings")}</h3>
                         {settingsItems.map(({ to, icon, label }) => (
                             <NavLink
                                 key={to}
@@ -170,7 +173,7 @@ const LeftSidebar = () => {
                                 {({ isActive }) => (
                                     <>
                                         <Icon name={icon} className="text-[22px]" filled={isActive} />
-                                        <span>{label}</span>
+                                        <span>{t(`settingsNav.${label}`)}</span>
                                     </>
                                 )}
                             </NavLink>
@@ -179,10 +182,12 @@ const LeftSidebar = () => {
                         <button
                             className="left-sidebar__link"
                             onClick={changeTheme}
-                            aria-label="Toggle theme"
+                            aria-label={t("common.toggleTheme")}
                         >
                             <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[22px]" />
-                            <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                            <span>
+                             {theme === "light" ? t("common.darkMode") : t("common.lightMode")}
+                            </span>
                         </button>
                     </nav>
                 </div>
@@ -219,7 +224,7 @@ const LeftSidebar = () => {
                                                     <span className="notification-badge !w-2 !h-2 !top-0 !right-0"></span>
                                                 )}
                                             </div>
-                                            <span>{label}</span>
+                                            <span>{t(`navigation.${label}`)}</span>
                                         </>
                                     )}
                                 </NavLink>
@@ -235,7 +240,7 @@ const LeftSidebar = () => {
                                 onClick={() => setShowCreateMenu(prev => !prev)}
                             >
                                 <Icon name="add" className="text-xl" />
-                                <span>Create</span>
+                                <span>{t("common.create")}</span>
                             </button>
 
                             {showCreateMenu && (
@@ -247,8 +252,8 @@ const LeftSidebar = () => {
                                                 <Icon name="edit_note" className="text-xl" />
                                             </span>
                                             <span className="create-menu__item-text">
-                                                <span className="create-menu__item-label">Post</span>
-                                                <span className="create-menu__item-desc">Share a quick thought</span>
+                                                <span className="create-menu__item-label">{t("common.post")}</span>
+                                                <span className="create-menu__item-desc">{t("common.shareQuickThought")}</span>
                                             </span>
                                         </button>
                                         <button className="create-menu__item" onClick={handleCreateArticle}>
@@ -256,8 +261,8 @@ const LeftSidebar = () => {
                                                 <Icon name="article" className="text-xl" />
                                             </span>
                                             <span className="create-menu__item-text">
-                                                <span className="create-menu__item-label">Article</span>
-                                                <span className="create-menu__item-desc">Long form article post</span>
+                                                <span className="create-menu__item-label">{t("common.article")}</span>
+                                                <span className="create-menu__item-desc">{t("common.longFormArticle")}</span>
                                             </span>
                                         </button>
                                     </div>
@@ -266,7 +271,7 @@ const LeftSidebar = () => {
                         </div>
                     ) : (
                         <Link to="/signin" className="left-sidebar__write-btn">
-                            <span>Sign In</span>
+                            <span>{t("common.signIn")}</span>
                         </Link>
                     )}
 
@@ -295,10 +300,12 @@ const LeftSidebar = () => {
                             <button
                                 className="left-sidebar__link"
                                 onClick={changeTheme}
-                                aria-label="Toggle theme"
+                                aria-label={t("common.toggleTheme")}
                             >
                                 <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[22px]" />
-                                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                                <span>
+                                     {theme === "light" ? t("common.darkMode") : t("common.lightMode")}
+                                </span>
                             </button>
                         )}
 
@@ -332,20 +339,22 @@ const LeftSidebar = () => {
                                         <div className="left-sidebar__profile-dropdown">
                                             <Link to={`/user/${username}`} className="left-sidebar__profile-dropdown-item" onClick={() => setShowProfileMenu(false)}>
                                                 <Icon name="person" className="text-[20px]" />
-                                                <span>Profile</span>
+                                                <span>{t("common.profile")}</span>
                                             </Link>
                                             <Link to="/dashboard/blogs" className="left-sidebar__profile-dropdown-item" onClick={() => setShowProfileMenu(false)}>
                                                 <Icon name="dashboard" className="text-[20px]" />
-                                                <span>Dashboard</span>
+                                                <span>{t("common.dashboard")}</span>
                                             </Link>
                                             <button className="left-sidebar__profile-dropdown-item" onClick={() => { changeTheme(); setShowProfileMenu(false); }}>
                                                 <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[20px]" />
-                                                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                                                <span>
+                                                   {theme === "light" ? t("common.darkMode") : t("common.lightMode")}
+                                                </span>
                                             </button>
                                             <div className="left-sidebar__profile-dropdown-divider" />
                                             <button className="left-sidebar__profile-dropdown-item" onClick={() => { setShowProfileMenu(false); signOutUser(); }}>
                                                 <Icon name="logout" className="text-[20px]" />
-                                                <span>Log out</span>
+                                                <span>{t("common.signOut")}</span>
                                             </button>
                                         </div>
                                     </>
