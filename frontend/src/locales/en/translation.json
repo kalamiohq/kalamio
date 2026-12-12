@@ -1,0 +1,61 @@
+{
+  "common": {
+    "search": "Search",
+    "write": "Write",
+    "profile": "Profile",
+    "settings": "Settings",
+    "signIn": "Sign in",
+    "signUp": "Sign Up",
+    "signOut": "Sign Out",
+    "toggleTheme": "Toggle theme",
+    "dashboard": "Dashboard",
+    "save": "Save",
+    "cancel": "Cancel",
+    "update": "Update",
+    "loading": "Loading...",
+    "darkMode": "Dark Mode",
+    "lightMode": "Light Mode",
+    "create": "Create",
+    "post": "Post",
+    "shareQuickThought": "Share a quick thought",
+    "article": "Article",
+    "longFormArticle": "Long form article post",
+    "clearSearch": "Clear search",
+    "closeSearch": "Close search",
+    "openSearch": "Open search"
+  },
+  "settings": {
+    "language": {
+      "pageTitle": "Language",
+      "description": "Choose your preferred language for Kalamio.",
+      "label": "Select Language",
+      "english": "English",
+      "hindi": "Hindi"
+    }
+  },
+"navigation": {
+  "home": "Home",
+  "articles": "Articles",
+  "subscriptions": "Subscriptions",
+  "publications": "Publications",
+  "collections": "Collections",
+  "activity": "Activity",
+  "chat": "Chat",
+  "dashboard": "Dashboard",
+  "blogs": "Blogs",
+  "drafts": "Drafts",
+  "analytics": "Analytics",
+  "write": "Write",
+  "backToHome": "Back to Home"
+},
+"settingsNav": {
+  "profile": "Profile",
+  "editProfile": "Edit Profile",
+  "changePassword": "Change Password",
+  "notifications": "Notifications",
+  "language": "Language",
+  "privacy": "Privacy",
+  "blockedUsers": "Blocked Users",
+  "account": "Account"
+}
+}
