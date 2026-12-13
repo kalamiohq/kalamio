@@ -34,12 +34,8 @@ const LanguageSettingsPage = () => {
                         className="w-full p-3 rounded-lg border border-grey"
                         aria-label={t("settings.language.label")}
                     >
-                        <option value="en">
-                            {t("settings.language.english")}
-                        </option>
-                        <option value="hi">
-                            {t("settings.language.hindi")}
-                        </option>
+                        <option value="en">English</option>
+                        <option value="hi">हिन्दी</option>
                     </select>
                 </div>
             </div>

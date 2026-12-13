@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { Link, Navigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import usePageTitle from "../common/usePageTitle";
 import { UserContext } from "../App";
 import { ThemeContext } from "../App";
@@ -36,10 +37,14 @@ const MenuLink = ({ to, icon, label, badge, onClick }) => {
 };
 
 const YouPage = () => {
+    usePageTitle("You");
+    const { t } = useTranslation();
 
-    usePageTitle('You');
+    const {
+        userAuth: { access_token, username, fullname, profile_img },
+        setUserAuth,
+    } = useContext(UserContext);
 
-    const { userAuth: { access_token, username, fullname, profile_img }, setUserAuth } = useContext(UserContext);
     // Authoritative, server-backed badge — see MobileTopBar for why this isn't a context flag.
     const { data: notificationData } = useNewNotification();
     const new_notification_available = notificationData?.new_notification_available;
@@ -49,6 +54,7 @@ const YouPage = () => {
     if (access_token === null) {
         return <Navigate to="/signin" replace />;
     }
+
     if (!access_token) {
         return null;
     }
@@ -69,7 +75,6 @@ const YouPage = () => {
     return (
         <AnimationWrapper>
             <div className="you-hub">
-
                 {/* Profile Card */}
                 <Link to={`/user/${username}`} className="you-hub__profile-card">
                     <div className="you-hub__avatar">
@@ -83,42 +88,111 @@ const YouPage = () => {
 
                 {/* Dashboard Section */}
                 <div className="you-hub__section">
-                    <h3 className="you-hub__section-header">Dashboard</h3>
+                    <h3 className="you-hub__section-header">
+                        {t("navigation.dashboard")}
+                    </h3>
+
                     <div className="you-hub__menu">
-                        <MenuLink to="/dashboard/blogs" icon="article" label="My Blogs" />
-                        <MenuLink to="/dashboard/drafts" icon="draft" label="Drafts" />
-                        <MenuLink to="/dashboard/bookmarks" icon="collections_bookmark" label="Collections" />
+                        <MenuLink
+                            to="/dashboard/blogs"
+                            icon="article"
+                            label={t("navigation.myBlogs")}
+                        />
+                        <MenuLink
+                            to="/dashboard/drafts"
+                            icon="draft"
+                            label={t("navigation.drafts")}
+                        />
+                        <MenuLink
+                            to="/dashboard/bookmarks"
+                            icon="collections_bookmark"
+                            label={t("navigation.collections")}
+                        />
                         <MenuLink
                             to="/dashboard/notifications"
                             icon="notifications"
-                            label="Activity"
+                            label={t("navigation.activity")}
                             badge={new_notification_available ? "New" : null}
                         />
-                        <MenuLink to="/dashboard/publications" icon="import_contacts" label="Publications" />
-                        <MenuLink to="/dashboard/analytics" icon="bar_chart" label="Analytics" />
-                        <MenuLink to="/editor" icon="edit_note" label="Write" />
+                        <MenuLink
+                            to="/dashboard/publications"
+                            icon="import_contacts"
+                            label={t("navigation.publications")}
+                        />
+                        <MenuLink
+                            to="/dashboard/analytics"
+                            icon="bar_chart"
+                            label={t("navigation.analytics")}
+                        />
+                        <MenuLink
+                            to="/editor"
+                            icon="edit_note"
+                            label={t("navigation.write")}
+                        />
                     </div>
                 </div>
 
                 {/* Settings Section */}
                 <div className="you-hub__section">
-                    <h3 className="you-hub__section-header">Settings</h3>
+                    <h3 className="you-hub__section-header">
+                        {t("common.settings")}
+                    </h3>
+
                     <div className="you-hub__menu">
-                        <MenuLink to="/settings/edit-profile" icon="person" label="Edit Profile" />
-                        <MenuLink to="/settings/change-password" icon="lock" label="Change Password" />
-                        <MenuLink to="/settings/notification-preferences" icon="notifications_active" label="Notifications" />
-                        <MenuLink to="/settings/blocked-users" icon="block" label="Blocked Users" />
-                        <MenuLink to="/settings/privacy" icon="shield" label="Privacy" />
-                        <MenuLink to="/settings/account" icon="manage_accounts" label="Account" />
+                        <MenuLink
+                            to="/settings/edit-profile"
+                            icon="person"
+                            label={t("settingsNav.editProfile")}
+                        />
+                        <MenuLink
+                            to="/settings/change-password"
+                            icon="lock"
+                            label={t("settingsNav.changePassword")}
+                        />
+                        <MenuLink
+                            to="/settings/notification-preferences"
+                            icon="notifications_active"
+                            label={t("settingsNav.notifications")}
+                        />
+                        <MenuLink
+                            to="/settings/language"
+                            icon="language"
+                            label={t("settingsNav.language")}
+                        />
+                        <MenuLink
+                            to="/settings/blocked-users"
+                            icon="block"
+                            label={t("settingsNav.blockedUsers")}
+                        />
+                        <MenuLink
+                            to="/settings/privacy"
+                            icon="shield"
+                            label={t("settingsNav.privacy")}
+                        />
+                        <MenuLink
+                            to="/settings/account"
+                            icon="manage_accounts"
+                            label={t("settingsNav.account")}
+                        />
                         <MenuLink
                             icon={theme === "light" ? "dark_mode" : "light_mode"}
-                            label={theme === "light" ? "Dark Mode" : "Light Mode"}
+                            label={
+                                theme === "light"
+                                    ? t("common.darkMode")
+                                    : t("common.lightMode")
+                            }
                             onClick={changeTheme}
                         />
                         <MenuLink
                             icon="feedback"
                             label="Send Feedback"
-                            onClick={() => window.open("https://www.candiq.app/feedback/907oynz-", "_blank", "noopener,noreferrer")}
+                            onClick={() =>
+                                window.open(
+                                    "https://www.candiq.app/feedback/907oynz-",
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                )
+                            }
                         />
                     </div>
                 </div>
@@ -127,7 +201,7 @@ const YouPage = () => {
                 <div className="you-hub__section">
                     <button className="you-hub__signout" onClick={signOutUser}>
                         <Icon name="logout" className="text-[22px]" />
-                        <span>Sign Out</span>
+                        <span>{t("common.signOut")}</span>
                     </button>
                 </div>
             </div>

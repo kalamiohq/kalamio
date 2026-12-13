@@ -1,4 +1,3 @@
-
 {
   "common": {
     "search": "खोजें",
@@ -10,10 +9,6 @@
     "signOut": "साइन आउट",
     "toggleTheme": "थीम बदलें",
     "dashboard": "डैशबोर्ड",
-    "save": "सहेजें",
-    "cancel": "रद्द करें",
-    "update": "अपडेट करें",
-    "loading": "लोड हो रहा है...",
     "darkMode": "डार्क मोड",
     "lightMode": "लाइट मोड",
     "create": "बनाएँ",
@@ -34,29 +29,29 @@
       "hindi": "हिन्दी"
     }
   },
-"navigation": {
-  "home": "होम",
-  "articles": "लेख",
-  "subscriptions": "सदस्यताएँ",
-  "publications": "प्रकाशन",
-  "collections": "संग्रह",
-  "activity": "गतिविधि",
-  "chat": "चैट",
-  "dashboard": "डैशबोर्ड",
-  "blogs": "ब्लॉग",
-  "drafts": "ड्राफ्ट",
-  "analytics": "विश्लेषण",
-  "write": "लिखें",
-  "backToHome": "होम पर वापस जाएँ"
-},
-"settingsNav": {
-  "profile": "प्रोफ़ाइल",
-  "editProfile": "प्रोफ़ाइल संपादित करें",
-  "changePassword": "पासवर्ड बदलें",
-  "notifications": "सूचनाएँ",
-  "language": "भाषा",
-  "privacy": "गोपनीयता",
-  "blockedUsers": "अवरुद्ध उपयोगकर्ता",
-  "account": "खाता"
-}
+  "navigation": {
+    "home": "होम",
+    "articles": "लेख",
+    "subscriptions": "सदस्यताएँ",
+    "publications": "प्रकाशन",
+    "collections": "संग्रह",
+    "activity": "गतिविधि",
+    "chat": "चैट",
+    "dashboard": "डैशबोर्ड",
+    "blogs": "ब्लॉग",
+    "drafts": "ड्राफ्ट",
+    "analytics": "विश्लेषण",
+    "write": "लिखें",
+    "backToHome": "वापस"
+  },
+  "settingsNav": {
+    "profile": "प्रोफ़ाइल",
+    "editProfile": "प्रोफ़ाइल संपादित करें",
+    "changePassword": "पासवर्ड बदलें",
+    "notifications": "सूचनाएँ",
+    "language": "भाषा",
+    "privacy": "गोपनीयता",
+    "blockedUsers": "अवरुद्ध उपयोगकर्ता",
+    "account": "खाता"
+  }
 }
