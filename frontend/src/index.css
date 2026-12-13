@@ -790,6 +790,7 @@
 
     .desktop-top-bar__search-input {
         @apply flex-1 bg-transparent border-none outline-none;
+        min-height: 24px;
         color: rgb(var(--c-black));
         font-size: 13px;
     }
@@ -3084,6 +3085,8 @@
     .feed-card__pub-label {
         display: inline-flex;
         align-items: center;
+        min-width: 24px;
+        min-height: 24px;
         gap: 3px;
         font-size: 11.5px;
         font-weight: 600;
@@ -3107,6 +3110,11 @@
     }
 
     .feed-card__menu {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        min-height: 28px;
         margin-left: auto;
         padding: 4px;
         color: rgb(var(--c-dark-grey));
@@ -3308,6 +3316,10 @@
     }
 
     .feed-card__tag {
+        display: inline-flex;
+        align-items: center;
+        min-width: 24px;
+        min-height: 24px;
         font-size: 12px;
         font-weight: 500;
         padding: 4px 12px;
@@ -3338,8 +3350,11 @@
     }
 
     .feed-card__action {
-        display: flex;
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        min-height: 24px;
         gap: 5px;
         font-size: 13px;
         color: rgb(var(--c-dark-grey));
@@ -3487,12 +3502,16 @@
     .home-sidebar__footer {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px 16px;
+        gap: 4px 16px;
         padding-top: 16px;
         border-top: 1px solid rgb(var(--c-border));
     }
 
     .home-sidebar__footer-link {
+        display: inline-flex;
+        align-items: center;
+        min-width: 24px;
+        min-height: 24px;
         font-size: 11px;
         color: rgb(var(--c-dark-grey));
         transition: color 0.15s ease;
@@ -3642,7 +3661,7 @@
     }
 
     .left-sidebar__footer-links a {
-        @apply text-xs text-dark-grey transition-colors;
+        @apply inline-flex items-center min-w-[24px] min-h-[24px] text-xs text-dark-grey transition-colors;
     }
 
     .left-sidebar__footer-links a:hover {
