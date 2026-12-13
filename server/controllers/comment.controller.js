@@ -4,6 +4,7 @@ import Notification from '../Schema/Notification.js';
 import Like from '../Schema/Like.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
 import sanitizeHtml from 'sanitize-html';
+import { keyForOwnedUrl } from '../config/s3.js';
 
 // Delete comments helper (recursive). `req` is threaded through so the post-decrement count can be
 // broadcast live to everyone viewing the post (blog:<id> room), mirroring addComment's count-up.
@@ -60,6 +61,33 @@ export const addComment = (req, res) => {
     let user_id = req.user;
 
     let { _id, comment, blog_author, replying_to, notification_id, images, poll } = req.body;
+
+    // A reply from the short-post composer can carry up to 4 images, each one our own upload, and
+    // a poll, which follows the rules short posts use for polls (textpost.controller.js).
+    if (images && images.length > 4) {
+        return res.status(403).json({ error: "Maximum 4 images per comment" });
+    }
+    if (images && !images.every(url => keyForOwnedUrl(url))) {
+        return res.status(403).json({ error: "Images must be uploaded to Kalamio" });
+    }
+
+    if (poll) {
+        if (poll.options.length < 2) {
+            return res.status(403).json({ error: "Poll must have at least 2 options" });
+        }
+        if (poll.options.length > 6) {
+            return res.status(403).json({ error: "Poll cannot have more than 6 options" });
+        }
+        // A new poll starts with no votes, whatever the request says.
+        poll = {
+            question: poll.question ? sanitizeHtml(poll.question, { allowedTags: [], allowedAttributes: {} }) : '',
+            options: poll.options.map(opt => ({
+                text: sanitizeHtml(opt.text, { allowedTags: [], allowedAttributes: {} }),
+                votes: 0
+            })),
+            total_votes: 0
+        };
+    }
 
     // Sanitize comment — strip all HTML to prevent XSS
     const sanitizedComment = sanitizeHtml(comment, { allowedTags: [], allowedAttributes: {} });

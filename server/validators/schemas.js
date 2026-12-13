@@ -62,6 +62,13 @@ export const addCommentSchema = z.object({
     blog_author: z.string().min(1, 'Blog author is required'),
     replying_to: z.string().optional(),
     notification_id: z.string().optional(),
+    // A reply from the short-post composer can carry images and a poll, which addComment checks.
+    // Anything else in the poll, such as vote counts, is dropped here.
+    images: z.array(z.string()).optional(),
+    poll: z.object({
+        question: z.string().optional(),
+        options: z.array(z.object({ text: z.string() })),
+    }).nullable().optional(),
 });
 
 export const deleteCommentSchema = z.object({
