@@ -112,7 +112,7 @@ export const addComment = (req, res) => {
 
     new Comment(commentObj).save().then( async commentFile => {
 
-        let { comment, commentedAt, children } = commentFile;
+        let { comment, commentedAt, children, images, poll } = commentFile;
 
         // Awaited (not fire-and-forget): the route's invalidateCacheOnWrite(['feed']) flushes the
         // cached feed when res.json fires, so the count increment must be committed BEFORE we
@@ -166,7 +166,10 @@ export const addComment = (req, res) => {
             commentedAt,
             _id: commentFile._id,
             user_id,
-            children
+            children,
+            // The post page adds the new comment from this response, images and poll included.
+            images,
+            poll
         })
 
     })

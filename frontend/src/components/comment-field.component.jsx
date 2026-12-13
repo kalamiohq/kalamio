@@ -10,8 +10,12 @@ import Icon from "./Icon";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
 import ConfirmModal from "./confirm-modal.component";
+import { usePostAttachments } from "../hooks/usePostAttachments";
+import { AttachedImages, PollEditor, AttachmentButtons } from "./post-attachments.component";
 
-const CommentField = ({ action, index = undefined, replyingTo = undefined, setReplying, defaultOpen = false, onClose, customBlogData, onCommentPosted }) => {
+// `allowAttachments` lets the comment carry up to 4 images and a poll, the way short posts do. Replies
+// to short posts turn it on; article comments and replies to comments don't.
+const CommentField = ({ action, index = undefined, replyingTo = undefined, setReplying, defaultOpen = false, onClose, customBlogData, onCommentPosted, allowAttachments = false }) => {
 
     let blogContext = useContext(BlogContext);
     const queryClient = useQueryClient();
@@ -22,6 +26,9 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
     let { userAuth: { access_token, username, profile_img, fullname } } = useContext(UserContext);
 
     const [ comment, setComment ] = useState("");
+    const attachments = usePostAttachments();
+    // Something besides the text that closing would throw away.
+    const hasAttachments = allowAttachments && (attachments.images.length > 0 || attachments.showPoll);
     const [ showModal, setShowModal ] = useState(defaultOpen);
     const [ isSubmitting, setIsSubmitting ] = useState(false);
     const [ showDiscardConfirm, setShowDiscardConfirm ] = useState(false);
@@ -139,8 +146,8 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
     const handleComment = () => {
 
         // In-flight guard — a second Enter/click while the POST is pending would
-        // otherwise create a duplicate comment.
-        if(isSubmitting) return;
+        // otherwise create a duplicate comment. Also wait for image uploads to finish.
+        if(isSubmitting || attachments.uploading) return;
 
         if(!access_token){
             return toast.error("login first to leave a comment");
@@ -155,14 +162,25 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
         let _id = blogData._id;
         let blog_author = blogData.author._id;
 
+        // Images and a poll, when this reply can carry them (undefined values aren't sent).
+        let media = {};
+        if (allowAttachments) {
+            const poll = attachments.buildPoll();
+            if (attachments.showPoll && !poll) {
+                return toast.error("Poll needs at least 2 options");
+            }
+            media = { images: attachments.images.length ? attachments.images : undefined, poll: poll || undefined };
+        }
+
         setIsSubmitting(true);
 
         api.post("/add-comment", {
-            _id, blog_author, comment, replying_to: replyingTo
+            _id, blog_author, comment, replying_to: replyingTo, ...media
         })
         .then(({ data }) => {
 
             setComment("");
+            attachments.reset();
             setShowModal(false);
             if (onClose) onClose();
 
@@ -232,14 +250,15 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
         setShowDiscardConfirm(false);
         setShowModal(false);
         setComment("");
+        attachments.reset();
         if (onClose) onClose();
     };
 
     // Dismiss gesture (overlay click / Escape / Cancel). Never throws away a typed
-    // draft silently — asks first when there is something to lose.
+    // draft (or attached images or poll) silently — asks first when there is something to lose.
     const requestClose = () => {
         if (isSubmitting) return;
-        if (comment.trim().length) {
+        if (comment.trim().length || hasAttachments) {
             setShowDiscardConfirm(true);
             return;
         }
@@ -283,7 +302,7 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [showModal, isReply, showMentions, showDiscardConfirm, comment, isSubmitting]);
+    }, [showModal, isReply, showMentions, showDiscardConfirm, comment, isSubmitting, hasAttachments]);
 
     if(!blogData) return null;
 
@@ -477,6 +496,12 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
                                     }}
                                     rows={1}
                                 />
+                                {allowAttachments && (
+                                    <>
+                                        <AttachedImages attachments={attachments} />
+                                        <PollEditor attachments={attachments} />
+                                    </>
+                                )}
                             </div>
                         </div>
 
@@ -526,6 +551,12 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
                         {/* Footer */}
                         <div className="reply-modal__footer">
                             <div className="flex gap-2">
+                                {allowAttachments && (
+                                    <AttachmentButtons
+                                        attachments={attachments}
+                                        className="p-1 flex items-center justify-center hover:bg-grey rounded-full transition-colors"
+                                    />
+                                )}
                                 <button
                                     className="tp-composer__tool-btn p-1 flex items-center justify-center hover:bg-grey rounded-full transition-colors"
                                     onClick={handleMentionIconClick}
@@ -541,7 +572,7 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
                                 <button
                                     className="reply-modal__post-btn"
                                     onClick={handleComment}
-                                    disabled={!comment.trim().length || isSubmitting}
+                                    disabled={!comment.trim().length || isSubmitting || attachments.uploading}
                                 >
                                     {isSubmitting ? "Posting…" : "Post"}
                                 </button>
@@ -552,7 +583,7 @@ const CommentField = ({ action, index = undefined, replyingTo = undefined, setRe
                 <ConfirmModal
                     isOpen={showDiscardConfirm}
                     title="Discard comment?"
-                    message="You have unsaved text. Closing now will discard it."
+                    message="You have unsaved changes. Closing now will discard them."
                     confirmLabel="Discard"
                     cancelLabel="Keep editing"
                     variant="danger"

@@ -8571,8 +8571,12 @@
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: flex;
-    align-items: center;
+    /* Vertically centred by the modal's auto margins (below), not align-items: center, which
+       pushes the top of a modal taller than the screen (a reply with images and a poll) out of
+       reach. A tall modal starts at the top instead, and the overlay scrolls to its buttons. */
+    align-items: flex-start;
     justify-content: center;
+    overflow-y: auto;
     z-index: 60;
     padding: 20px;
     /* Dedicated opacity-only fade. The generic `fadeIn` has a colliding keyframe
@@ -8580,6 +8584,10 @@
        overlay to the corner mid-animation then snapped it back — the open glitch. */
     animation: tpOverlayIn 0.2s ease;
     overscroll-behavior: contain;
+}
+.comment-modal-overlay > .reply-modal {
+    margin-top: auto;
+    margin-bottom: auto;
 }
 .comment-modal {
     width: 100%;

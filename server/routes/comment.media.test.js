@@ -85,6 +85,11 @@ describe('POST /add-comment with images and a poll', () => {
       images: ['http://localhost:9000/kalamio-dev/one.webp', 'http://localhost:9000/kalamio-dev/two.webp'],
       poll: { question: 'Tea or coffee?', options: [{ text: 'Tea', votes: 0 }, { text: 'Coffee', votes: 0 }], total_votes: 0 },
     }))
+    // The response carries them too, so the page can show the new reply with its media.
+    expect(res.body).toMatchObject({
+      images: ['http://localhost:9000/kalamio-dev/one.webp', 'http://localhost:9000/kalamio-dev/two.webp'],
+      poll: { question: 'Tea or coffee?', options: [{ text: 'Tea', votes: 0 }, { text: 'Coffee', votes: 0 }], total_votes: 0 },
+    })
   })
 
   it('saves them on a reply to a comment too', async () => {
