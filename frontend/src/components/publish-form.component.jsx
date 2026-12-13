@@ -7,7 +7,7 @@ import Icon from "./Icon";
 import SaveStatus from "./editor/SaveStatus";
 import api from "../common/api";
 import { UserContext } from "../App";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import PublishSteps from "./publish-steps.component";
 import PreviewButton from "./preview/PreviewButton";
 

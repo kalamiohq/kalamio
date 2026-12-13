@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { BlogContext } from "../pages/blog.page";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { UserContext } from "../App";
 import toast from "react-hot-toast";
 import Icon from "./Icon";

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router";
 import { UserContext } from "../App";
 import { storeInSession } from "../common/session";
 import { toast } from "react-hot-toast";

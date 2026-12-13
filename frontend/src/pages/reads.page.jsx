@@ -1,7 +1,7 @@
 import usePageTitle from "../common/usePageTitle";
 import Icon from "../components/Icon";
 import { useContext, useEffect, useState, useRef, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Loader from "../components/loader.component";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";

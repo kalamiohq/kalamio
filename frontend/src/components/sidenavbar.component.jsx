@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Navigate, NavLink, Outlet } from "react-router-dom";
+import { Navigate, NavLink, Outlet } from "react-router";
 import { UserContext } from "../App";
 import Icon from "./Icon";
 import { useNewNotification } from "../hooks/queries";

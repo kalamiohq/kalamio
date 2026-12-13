@@ -1,6 +1,6 @@
 import { useSeo, buildArticleJsonLd, PRODUCTION_ORIGIN } from "../common/useSeo";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Link, useParams, useNavigate, useLocation, useOutletContext } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation, useOutletContext } from "react-router";
 import AnimationWrapper from "../common/page-animation";
 import ArticleSkeleton from "../components/article-skeleton.component";
 import { getDay, getFullDay, getRelativeTime } from "../common/date";

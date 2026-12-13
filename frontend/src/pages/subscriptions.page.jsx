@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { UserContext } from "../App";
 import api from "../common/api";
 import { cdnUrl } from "../common/cdn";

@@ -1,6 +1,6 @@
 import { useSeo, PRODUCTION_ORIGIN } from "../common/useSeo";
 import { useContext, useState } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router";
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
 import api from "../common/api";

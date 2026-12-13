@@ -1,6 +1,6 @@
 import usePageTitle from "../common/usePageTitle";
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import Loader from "../components/loader.component";
 import AnimationWrapper from "../common/page-animation";

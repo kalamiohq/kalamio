@@ -8,7 +8,7 @@ import NoDataMessage from "../components/nodata.component";
 import AnimationWrapper from "../common/page-animation";
 import { ManagePublishedBlogsCard, ManageDraftBlogPost } from "../components/manage-blogcard.component";
 import LoadMoreDataBtn from "../components/load-more.component";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { useUserBlogs } from "../hooks/queries";
 import { useBulkDeleteBlogs } from "../hooks/mutations";
 import ConfirmModal from "../components/confirm-modal.component";

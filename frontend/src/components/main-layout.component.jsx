@@ -1,5 +1,5 @@
 import { useCallback, useContext, useState } from "react";
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router";
 import { ThemeContext, UserContext } from "../App";
 import LeftSidebar from "./left-sidebar.component";
 import BottomTabBar from "./bottom-tab-bar.component";

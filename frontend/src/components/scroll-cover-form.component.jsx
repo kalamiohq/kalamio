@@ -2,7 +2,7 @@ import toast from "react-hot-toast";
 import AnimationWrapper from "../common/page-animation";
 import { useContext, useRef, useState } from "react";
 import { EditorContext } from "../pages/editor.pages";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import Icon from "./Icon";
 import SaveStatus from "./editor/SaveStatus";
 import ImageCropperModal from "./image-cropper.component";

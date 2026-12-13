@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router";
 import usePageTitle from "../common/usePageTitle";
 import { UserContext } from "../App";
 import { ThemeContext } from "../App";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getRelativeTime } from "../common/date";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
