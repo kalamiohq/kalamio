@@ -46,15 +46,22 @@ const MainLayout = () => {
 
     // YouTube-style mobile header & Desktop sticky composer scroll behavior
     useEffect(() => {
-        let lastScrollY = window.scrollY;
+        const SCROLL_UP_THRESHOLD = 10;
+        const TOP_BOUNCE_GUARD = 24;
+
+        const clampScrollY = (rawY) => {
+            const docMaxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            return docMaxScroll > 0
+                ? Math.max(0, Math.min(rawY, docMaxScroll))
+                : Math.max(0, rawY);
+        };
+
+        let lastScrollY = clampScrollY(window.scrollY);
         let headerOffset = 0;
         let ticking = false;
+        let rafId = null;
         let scrollUpAccum = 0;
-        let isTouching = false; // track if finger is on screen
-        const SCROLL_UP_THRESHOLD = 10;
-
-        const onTouchStart = () => { isTouching = true; };
-        const onTouchEnd = () => { isTouching = false; };
+        let inTopBounce = false;
 
         const applyTransform = (offset) => {
             const isDesktop = window.innerWidth >= 1024;
@@ -76,7 +83,8 @@ const MainLayout = () => {
         };
 
         const update = () => {
-            const currentScrollY = window.scrollY;
+            const rawScrollY = window.scrollY;
+            const currentScrollY = clampScrollY(rawScrollY);
             const delta = currentScrollY - lastScrollY;
             lastScrollY = currentScrollY;
             const isDesktop = window.innerWidth >= 1024;
@@ -92,7 +100,13 @@ const MainLayout = () => {
                 }
             }
 
-            if (currentScrollY <= 5) {
+            if (rawScrollY < 0) {
+                inTopBounce = true;
+            } else if (currentScrollY >= TOP_BOUNCE_GUARD) {
+                inTopBounce = false;
+            }
+
+            if (currentScrollY <= 5 || (!isDesktop && inTopBounce)) {
                 headerOffset = 0;
                 scrollUpAccum = 0;
                 applyTransform(0);
@@ -114,16 +128,17 @@ const MainLayout = () => {
                     if (isDesktop) {
                         headerOffset = Math.max(headerOffset + delta, 0);
                         applyTransform(headerOffset);
-                    } else if (isTouching) {
-                        // Mobile: only reveal while finger is on screen
+                    } else {
+                        const prevAccum = scrollUpAccum;
                         scrollUpAccum += Math.abs(delta);
                         if (scrollUpAccum >= SCROLL_UP_THRESHOLD) {
-                            const cappedDelta = Math.max(delta, -3);
-                            headerOffset = Math.max(headerOffset + cappedDelta, 0);
+                            const revealDelta = prevAccum < SCROLL_UP_THRESHOLD
+                                ? -(scrollUpAccum - SCROLL_UP_THRESHOLD)
+                                : delta;
+                            headerOffset = Math.max(headerOffset + revealDelta, 0);
                             applyTransform(headerOffset);
                         }
                     }
-                    // else: finger lifted → freeze header in place (do nothing)
 
                     if (headerOffset <= 0) {
                         document.body.classList.remove('scroll-down');
@@ -132,28 +147,31 @@ const MainLayout = () => {
                 }
             }
 
+            rafId = null;
             ticking = false;
         };
 
         const handleScroll = () => {
             if (!ticking) {
-                requestAnimationFrame(update);
                 ticking = true;
+                rafId = requestAnimationFrame(update);
             }
         };
 
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        window.addEventListener('touchstart', onTouchStart, { passive: true });
-        window.addEventListener('touchend', onTouchEnd, { passive: true });
-        window.addEventListener('resize', () => {
+        const handleResize = () => {
             headerOffset = 0;
+            scrollUpAccum = 0;
+            inTopBounce = false;
             applyTransform(0);
-        });
+        };
+
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        window.addEventListener('resize', handleResize);
 
         return () => {
             window.removeEventListener('scroll', handleScroll);
-            window.removeEventListener('touchstart', onTouchStart);
-            window.removeEventListener('touchend', onTouchEnd);
+            window.removeEventListener('resize', handleResize);
+            if (rafId !== null) cancelAnimationFrame(rafId);
             applyTransform(0);
         };
     }, []);
