@@ -46,12 +46,18 @@
     --c-black:       245 245 245;
     --c-grey:         40  40  39;
     --c-dark-grey:   150 150 148;
-    --c-red:         239  68  68;
+    --c-red:         242  74  74;
+    --c-red-hover:   248 113 113;
+    --c-on-danger:    18  18  17;
+    --c-link:         64 136 246;
+    --c-link-hover:   96 165 250;
+    --c-toggle-thumb: 255 255 255;
     --c-twitter:     200 200 200;
     --c-brand:       255 255 255;
     --c-accent:      160 160 160;
     --c-success:      34 197  94;
     --c-warning:     245 158  11;
+    --c-warning-text: 245 158  11;
     --c-surface:      36  36  35;
     --c-border:       55  55  53;
 
@@ -104,11 +110,17 @@
     --c-grey:        242 242 240;
     --c-dark-grey:   110 110 107;
     --c-red:         210  43  43;
+    --c-red-hover:   160  42  32;
+    --c-on-danger:   255 255 255;
+    --c-link:         37  99 235;
+    --c-link-hover:   29  78 216;
+    --c-toggle-thumb: 255 255 255;
     --c-twitter:      18  18  17;
     --c-brand:        18  18  17;
     --c-accent:       80  80  77;
     --c-success:      34 197  94;
     --c-warning:     190 130   4;
+    --c-warning-text: 153  94   0;
     --c-surface:     247 247 245;
     --c-border:      225 225 222;
 
@@ -427,7 +439,7 @@
 
     /* Links — classic blue, underlined and a touch smaller so they clearly read as links. */
     #textEditor a, .blog-page-content a, .tiptap-content-area .ProseMirror a {
-        color: #3b82f6;
+        color: rgb(var(--c-link));
         text-decoration: underline;
         text-underline-offset: 2px;
         font-size: 0.9em;
@@ -1146,7 +1158,7 @@
         width: 20px;
         height: 20px;
         border-radius: 50%;
-        background-color: #ffffff;
+        background-color: rgb(var(--c-toggle-thumb));
         transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
         box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
@@ -3175,15 +3187,15 @@
     }
 
     .post-menu__item--danger {
-        color: #e53935;
+        color: rgb(var(--c-red));
     }
 
     .post-menu__item--danger .material-symbols-rounded {
-        color: #e53935;
+        color: rgb(var(--c-red));
     }
 
     .post-menu__item--danger:hover {
-        background: rgba(229, 57, 53, 0.08);
+        background: rgb(var(--c-red) / 0.08);
     }
 
     .post-menu__divider {
@@ -4667,7 +4679,7 @@
     font-size: 11px;
     font-weight: 700;
     background: rgb(var(--c-red));
-    color: #fff;
+    color: rgb(var(--c-on-danger));
 }
 
 /* ── Conversation List ────────────────────────── */
@@ -6273,13 +6285,13 @@
 }
 
 .confirm-modal__icon--warning {
-    background: #fef3c7;
-    color: #d97706;
+    background: rgb(var(--c-warning) / 0.12);
+    color: rgb(var(--c-warning));
 }
 
 .confirm-modal__icon--danger {
-    background: #fee2e2;
-    color: #dc2626;
+    background: rgb(var(--c-red) / 0.12);
+    color: rgb(var(--c-red));
 }
 
 .confirm-modal__icon--default {
@@ -6330,13 +6342,13 @@
 }
 
 .confirm-modal__btn--confirm.confirm-modal__btn--warning {
-    background: #f59e0b;
-    color: #fff;
+    background: rgb(var(--c-warning));
+    color: rgb(var(--c-on-kalamio));
 }
 
 .confirm-modal__btn--confirm.confirm-modal__btn--danger {
-    background: #dc2626;
-    color: #fff;
+    background: rgb(var(--c-red));
+    color: rgb(var(--c-on-danger));
 }
 
 .confirm-modal__btn--confirm.confirm-modal__btn--default {
@@ -6517,14 +6529,14 @@
 }
 
 .mention-link {
-    color: #3b82f6;
+    color: rgb(var(--c-link));
     font-weight: 500;
     text-decoration: none;
     transition: all 0.2s ease;
 }
 .mention-link:hover {
     text-decoration: underline;
-    color: #2563eb;
+    color: rgb(var(--c-link-hover));
 }
 
 /* ── Text Post Composer Modal ────────────────────────────────────── */
@@ -6648,7 +6660,7 @@
     color: rgb(var(--c-brand));
 }
 .tp-composer__char-count--danger {
-    color: #ef4444;
+    color: rgb(var(--c-red));
 }
 
 /* ── Composer Images ── */
@@ -6723,8 +6735,8 @@
     transition: color 0.15s, background 0.15s;
 }
 .tp-composer__poll-remove:hover {
-    color: #ef4444;
-    background: rgba(239,68,68,0.1);
+    color: rgb(var(--c-red));
+    background: rgb(var(--c-red) / 0.1);
 }
 .tp-composer__poll-option {
     display: flex;
@@ -7086,8 +7098,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
+    background: rgb(var(--c-red) / 0.1);
+    color: rgb(var(--c-red));
     font-size: 24px;
 }
 .tp-discard__title {
@@ -7289,11 +7301,11 @@
     overflow: hidden;
 }
 .tp-discard__btn--discard {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
+    background: rgb(var(--c-red) / 0.1);
+    color: rgb(var(--c-red));
 }
 .tp-discard__btn--discard:hover {
-    background: rgba(239, 68, 68, 0.15);
+    background: rgb(var(--c-red) / 0.15);
 }
 
 /* ── Composer Drafts Button (in header) ── */
@@ -7524,10 +7536,10 @@
     transition: background 0.15s;
 }
 .tp-drafts__item-dropdown-btn--delete {
-    color: #ef4444;
+    color: rgb(var(--c-red));
 }
 .tp-drafts__item-dropdown-btn--delete:hover {
-    background: rgba(239, 68, 68, 0.08);
+    background: rgb(var(--c-red) / 0.08);
 }
 
 
@@ -7818,11 +7830,11 @@
 }
 
 .editor-drafts__item-dropdown-btn--delete {
-    color: #ef4444;
+    color: rgb(var(--c-red));
 }
 
 .editor-drafts__item-dropdown-btn--delete:hover {
-    background: rgba(239, 68, 68, 0.08);
+    background: rgb(var(--c-red) / 0.08);
 }
 
 /* ── Draft Badge (in navbar) ── */
@@ -7856,11 +7868,11 @@
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: #22c55e;
-    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+    background: rgb(var(--c-success));
+    box-shadow: 0 0 0 3px rgb(var(--c-success) / 0.16);
 }
 .save-status--offline {
-    color: #f59e0b; /* amber — "saved locally, not yet synced", reassuring not alarming */
+    color: rgb(var(--c-warning-text)); /* amber — "saved locally, not yet synced", reassuring not alarming */
 }
 
 /* ── Save/Update Popup ── */
@@ -8176,13 +8188,13 @@
     color: rgb(var(--c-dark-grey));
 }
 .comment-card__dropdown-item--danger {
-    color: #e74c3c;
+    color: rgb(var(--c-red));
 }
 .comment-card__dropdown-item--danger .material-symbols-rounded {
-    color: #e74c3c;
+    color: rgb(var(--c-red));
 }
 .comment-card__dropdown-item--danger:hover {
-    background: rgba(231, 76, 60, 0.08);
+    background: rgb(var(--c-red) / 0.08);
 }
 .comment-card__text {
     font-size: 15px;
@@ -8228,13 +8240,13 @@
     display: none;
 }
 .comment-card__action-btn--liked {
-    color: #e74c3c;
+    color: rgb(var(--c-red));
 }
 .comment-card__action-btn--liked:hover {
-    color: #c0392b;
+    color: rgb(var(--c-red-hover));
 }
 .comment-card__action-btn--liked .material-symbols-rounded {
-    color: #e74c3c;
+    color: rgb(var(--c-red));
 }
 
 /* ── YouTube-style Article comment actions ── */
