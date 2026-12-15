@@ -539,6 +539,28 @@
     font-weight: inherit !important;
 }
 
+/* A migrated H1 retains its old visual typography while remaining a semantic H2. */
+.tiptap-content h2[data-legacy-heading="true"] {
+    font-family: 'Literata', 'Merriweather', Charter, Georgia, Cambria, serif !important;
+    font-size: clamp(1.929rem, 1.65rem + 1.039vw, 2.6rem) !important;
+    line-height: 1.7 !important;
+    margin-top: 1.5em;
+    font-weight: 700 !important;
+}
+
+/* Legacy EditorJS HTML did not use the Tiptap heading scale. */
+.blog-page-content h2[data-legacy-heading="true"]:not(.tiptap-content *) {
+    font-family: 'Literata', 'Merriweather', Charter, Georgia, Cambria, serif !important;
+    font-size: 1.25rem !important;
+    font-weight: 400 !important;
+    line-height: 1.7 !important;
+}
+@media (min-width: 768px) {
+    .blog-page-content h2[data-legacy-heading="true"]:not(.tiptap-content *) {
+        font-size: 1.5rem !important;
+    }
+}
+
 /* (The old @media(max-width:768px) heading block is gone — clamp() above handles every width now.) */
 
 /* ── Lists ──────────────────────────────────────────────────── */

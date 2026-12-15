@@ -12,6 +12,7 @@ import { mentionSuggestionConfig } from './MentionList';
 import { uploadImageWithMeta } from '../../common/aws';
 import ImageCropperModal from '../image-cropper.component';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
+import { normalizeHeadings, normalizeHeadingHTML } from './utils/normalizeHeadings';
 
 // Body images have no fixed display ratio, so the cropper offers a choice. 'Original' keeps the
 // image's own ratio (a zoom-to-region crop); the rest reshape it. Default is the first ('Original').
@@ -21,7 +22,6 @@ const BODY_IMAGE_ASPECTS = [
   { label: '4:3', value: 4 / 3 },
   { label: '16:9', value: 16 / 9 },
 ];
-
 const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt }) => {
   const [showEmbedModal, setShowEmbedModal] = useState(false);
   const [showLinkModal, setShowLinkModal] = useState(false);
@@ -106,10 +106,11 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     // rendering, so keep the v2 behaviour or the active/disabled states go stale.
     shouldRerenderOnTransaction: true,
     extensions: getExtensions({ mentionSuggestion: mentionSuggestionConfig }),
-    content: content || { type: 'doc', content: [{ type: 'paragraph' }] },
+    content: normalizeHeadings(content) || { type: 'doc', content: [{ type: 'paragraph' }] },
     onUpdate: handleUpdate,
     onCreate: handleCreate,
     editorProps: {
+      transformPastedHTML: (html) => normalizeHeadingHTML(html),
       attributes: {
         class: 'tiptap-content prose notranslate',
         // Stop mobile browsers from offering to translate / auto-translating the draft you're writing.

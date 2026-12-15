@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { normalizeHeadings } from "./editor/utils/normalizeHeadings";
 import Logo from "./Logo";
 import AnimationWrapper from "../common/page-animation";
 import lightBanner from "../imgs/blog banner light.png";
@@ -184,7 +185,7 @@ const BlogEditor = () => {
         if (editorRef.current) {
             const normalized = Array.isArray(draft.content) ? draft.content[0] : draft.content;
             if (normalized?.type === 'doc') {
-                editorRef.current.commands.setContent(normalized, { emitUpdate: false });
+                editorRef.current.commands.setContent(normalizeHeadings(normalized), { emitUpdate: false });
             } else {
                 editorRef.current.commands.setContent({ type: 'doc', content: [{ type: 'paragraph' }] }, { emitUpdate: false });
             }

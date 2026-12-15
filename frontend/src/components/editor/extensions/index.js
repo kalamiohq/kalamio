@@ -1,4 +1,5 @@
 import StarterKit from '@tiptap/starter-kit';
+import { Extension, textblockTypeInputRule } from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
@@ -31,6 +32,9 @@ export function getExtensions({ mentionSuggestion } = {}) {
     // separate extension. trailingNode is off: v2 never forced an empty paragraph at the end of the
     // doc, and turning it on would change what gets saved.
     StarterKit.configure({
+      heading: {
+       levels: [2, 3, 4],
+    },
       codeBlock: false,    // Replaced by CodeBlockWithLanguage
       dropcursor: false,   // Replaced by standalone Dropcursor config below
       trailingNode: false,
@@ -38,12 +42,45 @@ export function getExtensions({ mentionSuggestion } = {}) {
         openOnClick: false,
         HTMLAttributes: {
           rel: 'noopener noreferrer nofollow',
-          target: '_blank',
+                    target: '_blank',
         },
       },
     }),
 
-    // ── Text formatting ─────────────────────────────────────────────────
+    // Keep the old H1 appearance on normalized H2 nodes without using an H1 tag.
+    Extension.create({
+      name: 'legacyHeadingAppearance',
+      addGlobalAttributes() {
+        return [{
+          types: ['heading'],
+          attributes: {
+            legacyHeading: {
+              default: null,
+              parseHTML: (element) => element.getAttribute('data-legacy-heading') === 'true' ? true : null,
+              renderHTML: (attrs) => attrs.level === 2 && attrs.legacyHeading
+                ? { 'data-legacy-heading': 'true' }
+                : {},
+            },
+          },
+        }];
+      },
+    }),
+
+    Extension.create({
+      name: 'markdownHeadingShortcut',
+
+      addInputRules() {
+        return [
+          textblockTypeInputRule({
+            find: /^#\s$/,
+            type: this.editor.schema.nodes.heading,
+            getAttributes: { level: 2 },
+          }),
+        ];
+      },
+    }),
+
+    // ── Text formatting
     Highlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     // ThemeAwareColor = the stock Color extension that drops pasted black/white so text follows the

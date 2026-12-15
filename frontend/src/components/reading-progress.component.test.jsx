@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within, act } from "@testing-library/react";
 import { useRef } from "react";
 import ReadingProgress from "./reading-progress.component";
+import BlogContent from "./blog-content.component";
 
 // Both harnesses match blog.page.jsx: ReadingProgress renders before the content its refs point to.
 const Harness = () => {
@@ -13,7 +14,7 @@ const Harness = () => {
     );
 };
 
-const SectionHarness = ({ headings = ["Intro", "Setup", "Usage"], levels = [] }) => {
+const SectionHarness = ({ headings = ["Intro", "Setup", "Usage"], levels = [], legacyContent }) => {
     const articleRef = useRef(null);
     const contentRef = useRef(null);
     return (
@@ -22,11 +23,11 @@ const SectionHarness = ({ headings = ["Intro", "Setup", "Usage"], levels = [] })
                 targetRef={articleRef}
                 contentRef={contentRef}
                 resetKey="blog-1"
-                content={headings}
+                content={legacyContent || headings}
             />
             <h1>Article title</h1>
             <div ref={contentRef}>
-                {headings.map((text, index) => {
+                {legacyContent ? <BlogContent content={legacyContent} /> : headings.map((text, index) => {
                     const Tag = `h${levels[index] || 2}`;
                     return <Tag key={text}>{text}</Tag>;
                 })}
@@ -235,7 +236,7 @@ describe("ReadingProgress", () => {
     });
 
     it("uses one tick per article heading and ignores the title", () => {
-        render(<SectionHarness levels={[1, 2, 3]} />);
+        render(<SectionHarness levels={[2, 3, 4]} />);
 
         expect(navIndicator()).toBeInTheDocument();
         expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
@@ -247,6 +248,21 @@ describe("ReadingProgress", () => {
             screen.queryByRole("button", { name: "Article title" })
         ).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: /contents/i })).toBeInTheDocument();
+    });
+
+    it("keeps legacy HTML H1 sections navigable without including the article title", () => {
+        render(<SectionHarness legacyContent={{ blocks: [
+            { type: "paragraph", data: { text: "<h1>Legacy intro</h1>" } },
+            { type: "paragraph", data: { text: "<h1>Legacy setup</h1>" } },
+            { type: "header", data: { level: 3, text: "Usage" } },
+        ] }} />);
+        expect(screen.getByRole("heading", { name: "Legacy intro", level: 2 })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Legacy setup", level: 2 })).toBeInTheDocument();
+        const nav = navIndicator();
+        expect(within(nav).getByRole("button", { name: "Legacy intro" })).toHaveClass("pl-[10px]");
+        expect(within(nav).getByRole("button", { name: "Legacy setup" })).toBeInTheDocument();
+        expect(within(nav).getByRole("button", { name: "Usage" })).toBeInTheDocument();
+        expect(within(nav).queryByRole("button", { name: "Article title" })).not.toBeInTheDocument();
     });
 
     it("re-discovers sections when the article content arrives later", () => {
@@ -403,17 +419,19 @@ describe("ReadingProgress", () => {
         });
     });
 
-    it("indents level 3 headings in the panel and the sheet", () => {
-        render(<SectionHarness levels={[2, 3, 2]} />);
+    it("indents level 3 and 4 headings in the panel and the sheet", () => {
+        render(<SectionHarness levels={[2, 3, 4]} />);
 
         const nav = navIndicator();
         expect(within(nav).getByRole("button", { name: "Intro" })).toHaveClass("pl-[10px]");
         expect(within(nav).getByRole("button", { name: "Setup" })).toHaveClass("pl-[24px]");
+        expect(within(nav).getByRole("button", { name: "Usage" })).toHaveClass("pl-[24px]");
 
         fireEvent.click(screen.getByRole("button", { name: /contents/i }));
         const dialog = screen.getByRole("dialog");
         expect(within(dialog).getByRole("button", { name: "Intro" })).not.toHaveClass("pl-[16px]");
         expect(within(dialog).getByRole("button", { name: "Setup" })).toHaveClass("pl-[16px]");
+        expect(within(dialog).getByRole("button", { name: "Usage" })).toHaveClass("pl-[16px]");
     });
 
     it("marks the current section in the phone sheet", () => {
