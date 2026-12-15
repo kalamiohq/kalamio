@@ -28,7 +28,7 @@ const MobileTopBar = () => {
     const getPageTitle = () => {
         const path = location.pathname;
 
-    if (path.includes("/dashboard/blogs")) return t("navigation.blogs");
+    if (path.includes("/dashboard/blogs")) return t("navigation.myBlogs");
     if (path.includes("/dashboard/drafts")) return t("navigation.drafts");
     if (path.includes("/dashboard/bookmarks")) return t("navigation.collections");
     if (path.includes("/dashboard/notifications")) return t("navigation.activity");

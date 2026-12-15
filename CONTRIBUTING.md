@@ -48,6 +48,7 @@ Click the badge above (or **Code → Codespaces → Create codespace** on GitHub
 environment with Node 22, MongoDB, Redis, RustFS, Mailpit, and seeded demo data.
 
 Once the Codespace finishes starting:
+
 - Forwarded port **5173** opens the app — log in as **`demo@example.com`** with password **`Demo1234`**.
 - Forwarded port **8025** opens Mailpit (the local email inbox), and port **8080** is the API.
 - The API and Vite dev servers start automatically in the background (logs are in
@@ -93,13 +94,13 @@ two browsers to test likes, follows and chat. The welcome article lists every ac
 You can also sign up with your own email: the verification code is "emailed" to the local
 inbox at **http://localhost:8025**.
 
-| What | Where |
-|---|---|
-| App | http://localhost:5173 |
-| API | http://localhost:8080 |
-| Email inbox (Mailpit) | http://localhost:8025 |
-| Uploaded images (RustFS console) | http://localhost:9001 — login `kalamio` / `kalamio-dev-secret` |
-| MongoDB | `mongodb://localhost:27017/kalamio` (use MongoDB Compass to browse) |
+| What                             | Where                                                               |
+| -------------------------------- | ------------------------------------------------------------------- |
+| App                              | http://localhost:5173                                               |
+| API                              | http://localhost:8080                                               |
+| Email inbox (Mailpit)            | http://localhost:8025                                               |
+| Uploaded images (RustFS console) | http://localhost:9001 — login `kalamio` / `kalamio-dev-secret`      |
+| MongoDB                          | `mongodb://localhost:27017/kalamio` (use MongoDB Compass to browse) |
 
 **Useful commands**
 
@@ -156,15 +157,15 @@ Kalamio uses `react-i18next` for frontend translations. Translation files are st
    For Hindi, update `frontend/src/locales/hi/translation.json`.
 3. Use the translation key in React components with the `useTranslation` hook:
 
-   ```jsx
-   import { useTranslation } from "react-i18next";
+    ```jsx
+    import { useTranslation } from "react-i18next";
 
-   const Example = () => {
-     const { t } = useTranslation();
+    const Example = () => {
+        const { t } = useTranslation();
 
-     return <h1>{t("navigation.home")}</h1>;
-   };
-   ```
+        return <h1>{t("navigation.home")}</h1>;
+    };
+    ```
 
 4. Keep translation keys consistent across language files and use descriptive,
    namespaced keys to organize related text.
@@ -176,8 +177,8 @@ Kalamio uses `react-i18next` for frontend translations. Translation files are st
    (for example, `frontend/src/locales/<language-code>/`).
 2. Add a `translation.json` file containing translations for all existing keys.
 3. Update `frontend/src/i18n.js` to:
-   - Add the language code to `supportedLngs`.
-   - Configure its translation file to load dynamically through the resources backend.
+    - Add the language code to `supportedLngs`.
+    - Configure its translation file to load dynamically through the resources backend.
 4. Add the language as an option in the language selector in
    `frontend/src/pages/language-settings.page.jsx`.
 5. Display the language's name in its native script, regardless of the currently
@@ -188,7 +189,6 @@ Kalamio uses `react-i18next` for frontend translations. Translation files are st
 English is the fallback language. Non-English translation files should be dynamically
 loaded rather than included in the initial English bundle.
 
-
 ## Making a change
 
 1. **Create a branch** from `main`, named `<type>/<short-description>`, for example
@@ -196,10 +196,10 @@ loaded rather than included in the initial English bundle.
 2. **Make your change.** Keep pull requests focused — one fix or feature per PR is much
    easier to review.
 3. **Add or update tests** when you change behavior. Both apps use Vitest:
-   ```bash
-   cd server && npm test
-   cd frontend && npm test && npm run build
-   ```
+    ```bash
+    cd server && npm test
+    cd frontend && npm test && npm run build
+    ```
 4. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/):
    `feat: add draft autosave`, `fix: crash when replying to a deleted comment`.
    Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, and `chore`.
@@ -218,12 +218,12 @@ loaded rather than included in the initial English bundle.
    description. If the PR changes UI code but nothing looks different, tick
    **No visible change** in the template instead.
 4. Make sure:
-   - the CLA check (`license/cla`) is green (sign as its comment explains if it isn't,
-     or comment `recheck` to run it again),
-   - CI passes (frontend build + tests, server tests),
-   - the PR title, CodeQL and dependency review checks pass. Dependency review
-     fails if the PR adds a package with a known high-severity vulnerability or
-     a license that isn't compatible with AGPL-3.0.
+    - the CLA check (`license/cla`) is green (sign as its comment explains if it isn't,
+      or comment `recheck` to run it again),
+    - CI passes (frontend build + tests, server tests),
+    - the PR title, CodeQL and dependency review checks pass. Dependency review
+      fails if the PR adds a package with a known high-severity vulnerability or
+      a license that isn't compatible with AGPL-3.0.
 5. CodeRabbit (an AI reviewer) leaves a first review within a few minutes. You can
    reply to it in the PR. Its comments are suggestions, not requirements.
 6. A maintainer will review it. We may ask for changes — that's a normal part of the process.
@@ -243,10 +243,10 @@ Got a pull request merged? That's worth celebrating. When it's merged, a comment
 gives you ready-made share links and a suggested post. Post about it on LinkedIn or X and tag
 us, and we'll like and reshare it:
 
-| | Tag |
-|---|---|
+|              | Tag                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | **LinkedIn** | [Harish Sehlangia](https://linkedin.com/in/harishsehlangia) and the [Kalamio page](https://www.linkedin.com/company/kalamio) |
-| **X** | [@harishsehlangia](https://x.com/harishsehlangia) and [@kalamiohq](https://x.com/kalamiohq) |
+| **X**        | [@harishsehlangia](https://x.com/harishsehlangia) and [@kalamiohq](https://x.com/kalamiohq)                                  |
 
 On LinkedIn, type `@` and pick the name from the list, or it won't become a tag. Add
 `#KalamioContributor` so we can find your post even if the tag doesn't stick.

@@ -1,3 +1,4 @@
+
 import { useContext } from "react";
 import { Link, Navigate } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -46,7 +47,8 @@ const YouPage = () => {
 
     // Authoritative, server-backed badge — see MobileTopBar for why this isn't a context flag.
     const { data: notificationData } = useNewNotification();
-    const new_notification_available = notificationData?.new_notification_available;
+    const new_notification_available =
+        notificationData?.new_notification_available;
     const { theme, setTheme } = useContext(ThemeContext);
 
     // null means signed out; undefined means the session is still loading from storage.
@@ -75,12 +77,17 @@ const YouPage = () => {
         <AnimationWrapper>
             <div className="you-hub">
                 {/* Profile Card */}
-                <Link to={`/user/${username}`} className="you-hub__profile-card">
+                <Link
+                    to={`/user/${username}`}
+                    className="you-hub__profile-card"
+                >
                     <div className="you-hub__avatar">
                         <Avatar src={profile_img} alt={username} size={48} />
                     </div>
                     <div className="you-hub__profile-info">
-                        <h2 className="you-hub__name">{fullname || username}</h2>
+                        <h2 className="you-hub__name">
+                            {fullname || username}
+                        </h2>
                         <p className="you-hub__username">@{username}</p>
                     </div>
                 </Link>
@@ -189,7 +196,7 @@ const YouPage = () => {
                                 window.open(
                                     "https://www.candiq.app/feedback/907oynz-",
                                     "_blank",
-                                    "noopener,noreferrer"
+                                    "noopener,noreferrer",
                                 )
                             }
                         />
