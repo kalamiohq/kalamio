@@ -24,25 +24,26 @@
     "language": {
       "pageTitle": "भाषा",
       "description": "Kalamio के लिए अपनी पसंदीदा भाषा चुनें।",
-      "label": "भाषा चुनें",
-      "english": "अंग्रेज़ी",
-      "hindi": "हिन्दी"
+      "label": "भाषा चुनें"
     }
   },
   "navigation": {
     "home": "होम",
     "articles": "लेख",
     "subscriptions": "सदस्यताएँ",
+    "subs": "सदस्यताएँ",
     "publications": "प्रकाशन",
     "collections": "संग्रह",
     "activity": "गतिविधि",
     "chat": "चैट",
+    "you": "आप",
     "dashboard": "डैशबोर्ड",
     "blogs": "ब्लॉग",
     "drafts": "ड्राफ्ट",
     "analytics": "विश्लेषण",
     "write": "लिखें",
-    "backToHome": "वापस"
+    "backToHome": "होम पर वापस जाएँ",
+    "back": "वापस"
   },
   "settingsNav": {
     "profile": "प्रोफ़ाइल",

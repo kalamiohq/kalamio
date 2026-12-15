@@ -43,7 +43,7 @@ const MobileTopBar = () => {
     if (path.includes("/settings/privacy")) return t("settingsNav.privacy");
     if (path.includes("/settings/account")) return t("settingsNav.account");
 
-    return t("navigation.backToHome");
+    return t("navigation.back");
     };
 
     // Listen for search-open event from bottom tab bar

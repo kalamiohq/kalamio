@@ -24,25 +24,26 @@
     "language": {
       "pageTitle": "Language",
       "description": "Choose your preferred language for Kalamio.",
-      "label": "Select Language",
-      "english": "English",
-      "hindi": "Hindi"
+      "label": "Select Language"
     }
   },
   "navigation": {
     "home": "Home",
     "articles": "Articles",
     "subscriptions": "Subscriptions",
+    "subs": "Subs",
     "publications": "Publications",
     "collections": "Collections",
     "activity": "Activity",
     "chat": "Chat",
+    "you": "You",
     "dashboard": "Dashboard",
     "blogs": "Blogs",
     "drafts": "Drafts",
     "analytics": "Analytics",
     "write": "Write",
-    "backToHome": "Back"
+    "backToHome": "Back to Home",
+    "back": "Back"
   },
   "settingsNav": {
     "profile": "Profile",

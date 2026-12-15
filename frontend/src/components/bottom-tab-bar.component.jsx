@@ -5,8 +5,10 @@ import Icon from "./Icon";
 import Avatar from "./Avatar";
 import TextPostComposer from "./text-post-composer.component";
 import { useUnreadMessages } from "../hooks/queries";
+import { useTranslation } from "react-i18next";
 
 const BottomTabBar = () => {
+    const { t } = useTranslation();
 
     const { userAuth: { access_token, profile_img } } = useContext(UserContext);
     const navigate = useNavigate();
@@ -44,7 +46,7 @@ const BottomTabBar = () => {
                 {({ isActive }) => (
                     <>
                         <Icon name="home" className="text-2xl" filled={isActive} />
-                        <span>Home</span>
+                        <span>{t("navigation.home")}</span>
                     </>
                 )}
             </NavLink>
@@ -53,7 +55,7 @@ const BottomTabBar = () => {
                 {({ isActive }) => (
                     <>
                         <Icon name="auto_stories" className="text-2xl" filled={isActive} />
-                        <span>Articles</span>
+                        <span>{t("navigation.articles")}</span>
                     </>
                 )}
             </NavLink>
@@ -68,7 +70,7 @@ const BottomTabBar = () => {
                                     <span className="notification-badge !w-2 !h-2 !top-0 !right-0"></span>
                                 )}
                             </div>
-                            <span>Chat</span>
+                            <span>{t("navigation.chat")}</span>
                         </>
                     )}
                 </NavLink>
@@ -77,7 +79,7 @@ const BottomTabBar = () => {
                 // logged-out tabs point at /signin, so NavLinks would all highlight together there.
                 <Link to="/signin" className="bottom-tab-bar__item">
                     <Icon name="forum" className="text-2xl" />
-                    <span>Chat</span>
+                    <span>{t("navigation.chat")}</span>
                 </Link>
             )}
 
@@ -86,14 +88,14 @@ const BottomTabBar = () => {
                     {({ isActive }) => (
                         <>
                             <Icon name="subscriptions" className="text-2xl" filled={isActive} />
-                            <span>Subs</span>
+                            <span>{t("navigation.subs")}</span>
                         </>
                     )}
                 </NavLink>
             ) : (
                 <Link to="/signin" className="bottom-tab-bar__item">
                     <Icon name="subscriptions" className="text-2xl" />
-                    <span>Subs</span>
+                    <span>{t("navigation.subs")}</span>
                 </Link>
             )}
 
@@ -118,7 +120,7 @@ const BottomTabBar = () => {
                                 ) : (
                                     <Icon name="person" className="text-2xl" filled={isYouActive} />
                                 )}
-                                <span>You</span>
+                            <span>{t("navigation.you")}</span>
                             </>
                         );
                     }}
@@ -126,7 +128,7 @@ const BottomTabBar = () => {
             ) : (
                 <Link to="/signin" className="bottom-tab-bar__item">
                     <Icon name="person" className="text-2xl" />
-                    <span>You</span>
+                    <span>{t("navigation.you")}</span>
                 </Link>
             )}
         </nav>
