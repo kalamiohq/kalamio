@@ -26,7 +26,17 @@ describe('Article heading renderer', () => {
         level: 2,
         name: 'Introduction',
       })
-    ).toBeInTheDocument();
+    ).toHaveAttribute('data-legacy-heading', 'true');
+  });
+
+  it('retains legacy styling after editor normalization and save', () => {
+    const content = { type: 'doc', content: [
+      { type: 'heading', attrs: { level: 2, legacyHeading: true }, content: [{ type: 'text', text: 'Migrated' }] },
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Normal' }] },
+    ] };
+    render(<TiptapRenderer content={content} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Migrated' })).toHaveAttribute('data-legacy-heading', 'true');
+    expect(screen.getByRole('heading', { level: 2, name: 'Normal' })).not.toHaveAttribute('data-legacy-heading');
   });
 
   it.each([2, 3, 4, 5, 6])(

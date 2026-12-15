@@ -1,5 +1,6 @@
 import TiptapRenderer from './editor/utils/tiptap-renderer';
 import { cdnUrl } from '../common/cdn';
+import { normalizeHeadingHTML } from './editor/utils/normalizeHeadings';
 
 // ── Format Detection ──
 const isTiptapContent = (content) => {
@@ -15,6 +16,11 @@ const isTiptapContent = (content) => {
 // function to handle spaces in quotes.
 const cleanHTML = (html = "") => {
     return html.replace(/&nbsp;/g, " ").trim();
+};
+
+const cleanHeadingHTML = (html) => {
+    const cleaned = cleanHTML(html);
+    return /<h1\b/i.test(cleaned) ? normalizeHeadingHTML(cleaned, { legacyOnly: true }) : cleaned;
 };
 
 const Img = ({ url, caption }) => {
@@ -47,7 +53,7 @@ const List = ({ style, items }) => {
 
             {
                 items.map((listItems, i) => {
-                    return <li key={i} className="my-4" dangerouslySetInnerHTML={{ __html: cleanHTML(listItems) }}></li>
+                    return <li key={i} className="my-4" dangerouslySetInnerHTML={{ __html: cleanHeadingHTML(listItems) }}></li>
                 })
             }
 
@@ -60,14 +66,14 @@ const EditorJSBlock = ({ block }) => {
     let { type, data } = block;
 
     if(type == "paragraph"){
-        return <p dangerouslySetInnerHTML={{ __html: cleanHTML(data.text) }}></p>
+        return <p dangerouslySetInnerHTML={{ __html: cleanHeadingHTML(data.text) }}></p>
     }
 
     if(type == "header"){
         if(data.level == 3){
-            return <h3 className="text-3xl font-bold" dangerouslySetInnerHTML={{ __html: cleanHTML(data.text) }}></h3>
+            return <h3 className="text-3xl font-bold" dangerouslySetInnerHTML={{ __html: cleanHeadingHTML(data.text) }}></h3>
         }
-        return <h2 className="text-4xl font-bold" dangerouslySetInnerHTML={{ __html: cleanHTML(data.text) }}></h2>
+        return <h2 className="text-4xl font-bold" dangerouslySetInnerHTML={{ __html: cleanHeadingHTML(data.text) }}></h2>
     }
 
     if(type == "image"){

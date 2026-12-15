@@ -94,7 +94,11 @@ const renderNode = (node, index) => {
             const Tag = `h${Math.min(Math.max(level, 2), 6)}`;
             const style = node.attrs?.textAlign ? { textAlign: node.attrs.textAlign } : undefined;
             return (
-                <Tag key={index} style={style}>
+                <Tag
+                    key={index}
+                    style={style}
+                    data-legacy-heading={level === 1 || (level === 2 && node.attrs?.legacyHeading) ? 'true' : undefined}
+                >
                     {node.content?.map((child, i) => renderNode(child, i))}
                 </Tag>
             );

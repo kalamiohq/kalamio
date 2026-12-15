@@ -47,6 +47,25 @@ export function getExtensions({ mentionSuggestion } = {}) {
       },
     }),
 
+    // Keep the old H1 appearance on normalized H2 nodes without using an H1 tag.
+    Extension.create({
+      name: 'legacyHeadingAppearance',
+      addGlobalAttributes() {
+        return [{
+          types: ['heading'],
+          attributes: {
+            legacyHeading: {
+              default: null,
+              parseHTML: (element) => element.getAttribute('data-legacy-heading') === 'true' ? true : null,
+              renderHTML: (attrs) => attrs.level === 2 && attrs.legacyHeading
+                ? { 'data-legacy-heading': 'true' }
+                : {},
+            },
+          },
+        }];
+      },
+    }),
+
     Extension.create({
       name: 'markdownHeadingShortcut',
 
