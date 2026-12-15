@@ -235,7 +235,7 @@ describe("ReadingProgress", () => {
     });
 
     it("uses one tick per article heading and ignores the title", () => {
-        render(<SectionHarness levels={[1, 2, 3]} />);
+        render(<SectionHarness levels={[2, 3, 4]} />);
 
         expect(navIndicator()).toBeInTheDocument();
         expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();

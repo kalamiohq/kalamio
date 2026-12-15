@@ -66,8 +66,8 @@ const ReadingProgress = ({ targetRef, contentRef, resetKey, content }) => {
             return;
         }
 
-        const next = Array.from(container.querySelectorAll("h1, h2, h3"))
-            .map((el) => ({ el, text: (el.textContent || "").trim(), isSub: el.tagName === "H3" }))
+        const next = Array.from(container.querySelectorAll("h2, h3, h4"))
+            .map((el) => ({ el, text: (el.textContent || "").trim(), isSub: el.tagName !== "H2" }))
             .filter((section) => section.text);
 
         // scrollIntoView respects scroll-margin, so the heading stops below the sticky navbar.

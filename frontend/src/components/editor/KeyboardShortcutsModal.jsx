@@ -15,9 +15,9 @@ const SHORTCUT_GROUPS = [
     {
         title: 'Blocks',
         shortcuts: [
-            { keys: ['Mod', 'Alt', '1'], label: 'Heading 1' },
-            { keys: ['Mod', 'Alt', '2'], label: 'Heading 2' },
-            { keys: ['Mod', 'Alt', '3'], label: 'Heading 3' },
+            { keys: ['Mod', 'Alt', '2'], label: 'Heading' },
+            { keys: ['Mod', 'Alt', '3'], label: 'Subheading' },
+            { keys: ['Mod', 'Alt', '4'], label: 'Small heading' },
             { keys: ['Mod', 'Shift', '7'], label: 'Numbered list' },
             { keys: ['Mod', 'Shift', '8'], label: 'Bullet list' },
             { keys: ['Mod', 'Shift', 'B'], label: 'Blockquote' },

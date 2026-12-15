@@ -4,12 +4,9 @@ import Icon from '../Icon';
 
 const OPTIONS = [
   { value: 0, label: 'Paragraph' },
-  { value: 1, label: 'Heading 1' },
-  { value: 2, label: 'Heading 2' },
-  { value: 3, label: 'Heading 3' },
-  { value: 4, label: 'Heading 4' },
-  { value: 5, label: 'Heading 5' },
-  { value: 6, label: 'Heading 6' },
+  { value: 2, label: 'Heading' },
+  { value: 3, label: 'Subheading' },
+  { value: 4, label: 'Small heading' },
 ];
 
 /**

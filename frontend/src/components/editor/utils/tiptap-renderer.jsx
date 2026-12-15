@@ -91,7 +91,7 @@ const renderNode = (node, index) => {
 
         case 'heading': {
             const level = node.attrs?.level || 2;
-            const Tag = `h${Math.min(Math.max(level, 1), 6)}`;
+            const Tag = `h${Math.min(Math.max(level, 2), 6)}`;
             const style = node.attrs?.textAlign ? { textAlign: node.attrs.textAlign } : undefined;
             return (
                 <Tag key={index} style={style}>
