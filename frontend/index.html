@@ -87,8 +87,9 @@
       // prefers-color-scheme), and dark is the attribute-less fallback. Keep
       // colours in sync with common/theme.js.
       (function() {
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch(e) {}
         try {
-          var saved = localStorage.getItem('theme');
           var isLight = saved === 'light' || (saved !== 'dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
           if (isLight) {
             document.documentElement.setAttribute('data-theme', 'light');

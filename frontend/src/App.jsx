@@ -61,6 +61,9 @@ const App = () => {
 
     const setTheme = (nextTheme) => {
         const mode = saveTheme(nextTheme);
+        if (mode === "system") {
+            setSystemTheme(getSystemTheme());
+        }
         setThemeState(mode);
     };
 
@@ -143,8 +146,9 @@ const App = () => {
     }, [userAuth.access_token]);
 
     useEffect(() => {
-        applyTheme(theme);
+        const resolved = applyTheme(theme);
         if (theme !== "system") return;
+        setSystemTheme(resolved);
         return subscribeToSystemTheme((nextSystemTheme) => {
             setSystemTheme(nextSystemTheme);
             applyTheme("system");
