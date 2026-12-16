@@ -4,7 +4,7 @@ import ScrollToTop from "./components/scroll-to-top.component";
 import { createContext, useEffect, useState, lazy, Suspense } from "react";
 import { useQueryClient } from '@tanstack/react-query';
 import { lookInSession } from "./common/session";
-import { applyTheme } from "./common/theme";
+import { applyTheme, getSavedTheme, getSystemTheme, resolveTheme, saveTheme, subscribeToSystemTheme } from "./common/theme";
 import { disconnectSocket } from "./common/socket";
 import { Toaster } from 'react-hot-toast';
 import Loader from "./components/loader.component";
@@ -55,7 +55,14 @@ const App = () => {
 
     const queryClient = useQueryClient();
     const [userAuth, setUserAuth] = useState({});
-    const [theme, setTheme] = useState("dark");
+    const [theme, setThemeState] = useState(() => getSavedTheme());
+    const [systemTheme, setSystemTheme] = useState(() => getSystemTheme());
+    const resolvedTheme = theme === "system" ? systemTheme : resolveTheme(theme);
+
+    const setTheme = (nextTheme) => {
+        const mode = saveTheme(nextTheme);
+        setThemeState(mode);
+    };
 
     useEffect(() => {
 
@@ -74,11 +81,9 @@ const App = () => {
             setUserAuth({ access_token: null });
         }
 
-        // Restore saved theme (dark = default/no attr, light = explicit)
-        let savedTheme = lookInSession("theme") || "dark";
+        // Restore saved theme (system = default, follows prefers-color-scheme)
         document.documentElement.classList.add("no-transition");
-        applyTheme(savedTheme);
-        setTheme(savedTheme);
+        applyTheme(getSavedTheme());
 
         // Re-enable transitions after first paint
         requestAnimationFrame(() => {
@@ -137,21 +142,30 @@ const App = () => {
         }
     }, [userAuth.access_token]);
 
+    useEffect(() => {
+        applyTheme(theme);
+        if (theme !== "system") return;
+        return subscribeToSystemTheme((nextSystemTheme) => {
+            setSystemTheme(nextSystemTheme);
+            applyTheme("system");
+        });
+    }, [theme]);
+
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme }}>
             <UserContext.Provider value={{userAuth, setUserAuth}}>
                 <Toaster
                     position="top-center"
                     toastOptions={{
                         duration: 3000,
                         style: {
-                            background: theme === 'dark' ? '#2d2d2c' : '#fff',
-                            color: theme === 'dark' ? '#f5f5f5' : '#0f0f0f',
-                            border: `1px solid ${theme === 'dark' ? '#373735' : '#e6e6e6'}`,
+                            background: resolvedTheme === 'dark' ? '#2d2d2c' : '#fff',
+                            color: resolvedTheme === 'dark' ? '#f5f5f5' : '#0f0f0f',
+                            border: `1px solid ${resolvedTheme === 'dark' ? '#373735' : '#e6e6e6'}`,
                             borderRadius: '12px',
                             fontSize: '14px',
                             fontFamily: "'DM Sans', sans-serif",
-                            boxShadow: theme === 'dark'
+                            boxShadow: resolvedTheme === 'dark'
                                 ? '0 10px 20px rgba(0,0,0,0.4)'
                                 : '0 10px 20px rgba(0,0,0,0.08)',
                         },

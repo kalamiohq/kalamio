@@ -1,8 +1,7 @@
 import { useContext, useState } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router";
-import { ThemeContext, UserContext } from "../App";
-import { storeInSession, removeFromSession } from "../common/session";
-import { applyTheme } from "../common/theme";
+import { UserContext } from "../App";
+import { removeFromSession } from "../common/session";
 import { revokeSessionOnServer } from "../common/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
@@ -11,6 +10,7 @@ import Logo from "./Logo";
 import KeepReading from "./keep-reading.component";
 import TextPostComposer from "./text-post-composer.component";
 import Avatar from "./Avatar";
+import ThemeSwitcher from "./ThemeSwitcher";
 import { useUnreadMessages, useNewNotification } from "../hooks/queries";
 
 const navItems = [
@@ -48,7 +48,6 @@ const settingsItems = [
 const LeftSidebar = () => {
 
     const { userAuth: { access_token, profile_img, username, fullname }, setUserAuth } = useContext(UserContext);
-    const { theme, setTheme } = useContext(ThemeContext);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -89,13 +88,6 @@ const LeftSidebar = () => {
         removeFromSession("user");
         setUserAuth({ access_token: null });
         navigate("/");
-    };
-
-    const changeTheme = () => {
-        const newTheme = theme === "light" ? "dark" : "light";
-        applyTheme(newTheme);
-        setTheme(newTheme);
-        storeInSession("theme", newTheme);
     };
 
     const handleCreateTextPost = () => {
@@ -176,14 +168,10 @@ const LeftSidebar = () => {
                             </NavLink>
                         ))}
                         
-                        <button
-                            className="left-sidebar__link"
-                            onClick={changeTheme}
-                            aria-label="Toggle theme"
-                        >
-                            <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[22px]" />
-                            <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
-                        </button>
+                        <div className="px-3 py-2 flex items-center justify-between gap-2">
+                            <span className="text-[13px] font-medium text-dark-grey">Theme</span>
+                            <ThemeSwitcher variant="segmented" />
+                        </div>
                     </nav>
                 </div>
             ) : (
@@ -292,14 +280,10 @@ const LeftSidebar = () => {
                     {/* User Profile Menu */}
                     <div className="left-sidebar__bottom">
                         {!access_token && (
-                            <button
-                                className="left-sidebar__link"
-                                onClick={changeTheme}
-                                aria-label="Toggle theme"
-                            >
-                                <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[22px]" />
-                                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
-                            </button>
+                            <div className="px-3 py-2 flex items-center justify-between gap-2">
+                                <span className="text-[13px] font-medium text-dark-grey">Theme</span>
+                                <ThemeSwitcher variant="segmented" />
+                            </div>
                         )}
 
                         {access_token && (
@@ -338,10 +322,10 @@ const LeftSidebar = () => {
                                                 <Icon name="dashboard" className="text-[20px]" />
                                                 <span>Dashboard</span>
                                             </Link>
-                                            <button className="left-sidebar__profile-dropdown-item" onClick={() => { changeTheme(); setShowProfileMenu(false); }}>
-                                                <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-[20px]" />
-                                                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
-                                            </button>
+                                            <div className="px-3 py-2 flex items-center justify-between gap-2">
+                                                <span className="text-[14px] text-black">Theme</span>
+                                                <ThemeSwitcher variant="segmented" onSelect={() => setShowProfileMenu(false)} />
+                                            </div>
                                             <div className="left-sidebar__profile-dropdown-divider" />
                                             <button className="left-sidebar__profile-dropdown-item" onClick={() => { setShowProfileMenu(false); signOutUser(); }}>
                                                 <Icon name="logout" className="text-[20px]" />

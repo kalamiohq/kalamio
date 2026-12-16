@@ -2,13 +2,12 @@ import { useContext } from "react";
 import { Link, Navigate } from "react-router";
 import usePageTitle from "../common/usePageTitle";
 import { UserContext } from "../App";
-import { ThemeContext } from "../App";
-import { removeFromSession, storeInSession } from "../common/session";
-import { applyTheme } from "../common/theme";
+import { removeFromSession } from "../common/session";
 import { revokeSessionOnServer } from "../common/api";
 import AnimationWrapper from "../common/page-animation";
 import Icon from "../components/Icon";
 import Avatar from "../components/Avatar";
+import ThemeSwitcher from "../components/ThemeSwitcher";
 import { useNewNotification } from "../hooks/queries";
 
 const MenuLink = ({ to, icon, label, badge, onClick }) => {
@@ -43,7 +42,6 @@ const YouPage = () => {
     // Authoritative, server-backed badge — see MobileTopBar for why this isn't a context flag.
     const { data: notificationData } = useNewNotification();
     const new_notification_available = notificationData?.new_notification_available;
-    const { theme, setTheme } = useContext(ThemeContext);
 
     // null means signed out; undefined means the session is still loading from storage.
     if (access_token === null) {
@@ -57,13 +55,6 @@ const YouPage = () => {
         revokeSessionOnServer(); // best-effort: invalidate this device's refresh session server-side
         removeFromSession("user");
         setUserAuth({ access_token: null });
-    };
-
-    const changeTheme = () => {
-        const newTheme = theme === "light" ? "dark" : "light";
-        applyTheme(newTheme);
-        setTheme(newTheme);
-        storeInSession("theme", newTheme);
     };
 
     return (
@@ -110,11 +101,13 @@ const YouPage = () => {
                         <MenuLink to="/settings/blocked-users" icon="block" label="Blocked Users" />
                         <MenuLink to="/settings/privacy" icon="shield" label="Privacy" />
                         <MenuLink to="/settings/account" icon="manage_accounts" label="Account" />
-                        <MenuLink
-                            icon={theme === "light" ? "dark_mode" : "light_mode"}
-                            label={theme === "light" ? "Dark Mode" : "Light Mode"}
-                            onClick={changeTheme}
-                        />
+                        <div className="you-hub__item justify-between">
+                            <div className="flex items-center gap-4">
+                                <Icon name="design_services" className="text-[26px] text-dark-grey" />
+                                <span>Theme</span>
+                            </div>
+                            <ThemeSwitcher variant="segmented" />
+                        </div>
                         <MenuLink
                             icon="feedback"
                             label="Send Feedback"
