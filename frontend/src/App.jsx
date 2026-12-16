@@ -10,6 +10,7 @@ import { disconnectSocket } from "./common/socket";
 import { Toaster } from 'react-hot-toast';
 import Loader from "./components/loader.component";
 import CustomTooltip from "./components/CustomTooltip";
+import { toastOptions } from "./toast/toastOptions";
 
 
 
