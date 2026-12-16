@@ -23,11 +23,13 @@ const CustomTooltip = () => {
 
             clearTimeout(showTimer);
             const rect = target.getBoundingClientRect();
+            const placeAbove = rect.bottom + 48 > window.innerHeight && rect.top > 48;
             const isLight = document.documentElement.getAttribute('data-theme') === 'light';
             setTooltipData({
                 text,
                 x: rect.left + rect.width / 2,
-                y: rect.bottom + 10,
+                y: placeAbove ? rect.top - 10 : rect.bottom + 10,
+                placeAbove,
                 isLight
             });
         };
@@ -64,28 +66,33 @@ const CustomTooltip = () => {
     const bg = tooltipData.isLight ? '#1a1a1a' : '#dadce0';
     const fg = tooltipData.isLight ? '#ffffff' : '#1f1f1f';
 
+    const arrow = (
+        <div
+            style={{
+                width: 0,
+                height: 0,
+                borderLeft: '6px solid transparent',
+                borderRight: '6px solid transparent',
+                ...(tooltipData.placeAbove
+                    ? { borderTop: `6px solid ${bg}` }
+                    : { borderBottom: `6px solid ${bg}` }),
+                margin: '0 auto',
+            }}
+        />
+    );
+
     return (
         <div
             style={{
                 position: 'fixed',
                 left: tooltipData.x,
                 top: tooltipData.y,
-                transform: 'translateX(-50%)',
+                transform: tooltipData.placeAbove ? 'translate(-50%, -100%)' : 'translateX(-50%)',
                 pointerEvents: 'none',
                 zIndex: 999999,
             }}
         >
-            {/* Arrow */}
-            <div
-                style={{
-                    width: 0,
-                    height: 0,
-                    borderLeft: '6px solid transparent',
-                    borderRight: '6px solid transparent',
-                    borderBottom: `6px solid ${bg}`,
-                    margin: '0 auto',
-                }}
-            />
+            {!tooltipData.placeAbove && arrow}
             {/* Pill */}
             <div
                 style={{
@@ -102,6 +109,7 @@ const CustomTooltip = () => {
             >
                 {tooltipData.text}
             </div>
+            {tooltipData.placeAbove && arrow}
         </div>
     );
 };
