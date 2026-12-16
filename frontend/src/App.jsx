@@ -9,6 +9,7 @@ import { disconnectSocket } from "./common/socket";
 import { Toaster } from 'react-hot-toast';
 import Loader from "./components/loader.component";
 import CustomTooltip from "./components/CustomTooltip";
+import { toastOptions } from "./toast/toastOptions";
 
 
 
@@ -142,18 +143,7 @@ const App = () => {
             <UserContext.Provider value={{userAuth, setUserAuth}}>
                 <Toaster
                     position="top-center"
-                    toastOptions={{
-                        duration: 3000,
-                        style: {
-                            background: 'rgb(var(--c-white))',
-                            color: 'rgb(var(--c-black))',
-                            border: '1px solid rgb(var(--c-border))',
-                            borderRadius: '12px',
-                            fontSize: '14px',
-                            fontFamily: "'DM Sans', sans-serif",
-                            boxShadow: 'var(--shadow-lg)',
-                        },
-                    }}
+                    toastOptions={toastOptions}
                 />
                 <CustomTooltip />
                 <ScrollToTop />
