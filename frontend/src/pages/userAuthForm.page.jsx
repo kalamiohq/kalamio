@@ -3,7 +3,7 @@ import usePageTitle from "../common/usePageTitle";
 import AnimationWrapper from "../common/page-animation";
 import InputBox from "../components/input.component";
 import googleIcon from "../imgs/google.png";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import api from "../common/api";
 import { emailRegex, isValidPassword, PASSWORD_ERROR } from "../common/validation";

@@ -1,6 +1,6 @@
 import { useSeo, buildArticleJsonLd, PRODUCTION_ORIGIN } from "../common/useSeo";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Link, useParams, useNavigate, useLocation, useOutletContext } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation, useOutletContext } from "react-router";
 import AnimationWrapper from "../common/page-animation";
 import ArticleSkeleton from "../components/article-skeleton.component";
 import { getDay, getFullDay, getRelativeTime } from "../common/date";
@@ -510,7 +510,11 @@ const BlogPage = () => {
                             </article>
                         )}
 
-                        {!isDraft && <CommentsContainer />}
+                        {!isDraft && (
+                            <div className="max-w-[720px] mx-auto">
+                                <CommentsContainer />
+                            </div>
+                        )}
                     </div>
 
                     {/* ── Footer Section (CTAs & Similar Blogs) ── */}
@@ -518,7 +522,7 @@ const BlogPage = () => {
                     <div className="border-t border-border py-10 mt-10 sm:mt-16">
                         <div className="max-w-[900px] center max-lg:px-[5vw]">
                             {/* ── CTA Section ── */}
-                            <div className="blog-cta-section !mt-0">
+                            <div className="blog-cta-section !mt-0 max-w-[720px] mx-auto">
 
                             {/* Author CTA */}
                             <div className="blog-cta-card">

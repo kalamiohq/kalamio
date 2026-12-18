@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { getFullDay } from "../common/date";
 import Icon from "./Icon";
 import SocialIcon from "./SocialIcon";

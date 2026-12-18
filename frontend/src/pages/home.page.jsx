@@ -2,7 +2,7 @@ import { useSeo, SITE_NAME, PRODUCTION_ORIGIN } from "../common/useSeo";
 import Icon from "../components/Icon";
 import AnimationWrapper from "../common/page-animation";
 import { useCallback, useContext, useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
 import Loader from "../components/loader.component";

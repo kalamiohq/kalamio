@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import MainLayout from "./components/main-layout.component";
 import ScrollToTop from "./components/scroll-to-top.component";
 import { createContext, useEffect, useState, lazy, Suspense } from "react";

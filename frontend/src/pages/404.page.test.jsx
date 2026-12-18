@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router";
 import PageNotFound from "./404.page.jsx";
 
 const LocationDisplay = () => {
@@ -31,7 +31,9 @@ describe("404 page", () => {
         renderPage();
         const search = screen.getByLabelText("Search stories");
         await user.type(search, "react{Enter}");
-        expect(screen.getByTestId("location")).toHaveTextContent("/search/react");
+        await waitFor(() => {
+            expect(screen.getByTestId("location")).toHaveTextContent("/search/react");
+        });
     });
 
     it("does not navigate on an empty search", async () => {
@@ -46,6 +48,8 @@ describe("404 page", () => {
         const user = userEvent.setup();
         renderPage();
         await user.type(screen.getByLabelText("Search stories"), "a/b{Enter}");
-        expect(screen.getByTestId("location")).toHaveTextContent("/search/a%2Fb");
+        await waitFor(() => {
+            expect(screen.getByTestId("location")).toHaveTextContent("/search/a%2Fb");
+        });
     });
 });

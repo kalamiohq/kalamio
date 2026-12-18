@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router";
 import { UserContext } from "../App";
 import Icon from "./Icon";
 import Avatar from "./Avatar";

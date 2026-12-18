@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { UserContext } from "../App";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import Icon from "./Icon";
 import { useSubscribeStatus } from "../hooks/queries";
 import { useSubscribeAction } from "../hooks/mutations";

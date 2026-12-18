@@ -1,7 +1,7 @@
 import api from "../common/api";
 import usePageTitle from "../common/usePageTitle";
 import { useContext, useEffect, useState, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { UserContext } from "../App";
 import { acquireSocket, releaseSocket } from "../common/socket";
 import ConversationList from "../components/conversation-list.component";
