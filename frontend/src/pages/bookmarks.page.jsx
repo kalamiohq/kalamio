@@ -4,7 +4,7 @@ import { UserContext } from "../App";
 import AnimationWrapper from "../common/page-animation";
 import Loader from "../components/loader.component";
 import NoDataMessage from "../components/nodata.component";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import Icon from "../components/Icon";
 import toast from "react-hot-toast";
 import { useUserCollections } from "../hooks/queries";

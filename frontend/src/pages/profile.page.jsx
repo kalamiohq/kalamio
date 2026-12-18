@@ -1,6 +1,6 @@
 import { useSeo, PRODUCTION_ORIGIN } from "../common/useSeo";
 import { useContext, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router";
 import AnimationWrapper from "../common/page-animation";
 import Loader from "../components/loader.component";
 import { UserContext } from "../App";

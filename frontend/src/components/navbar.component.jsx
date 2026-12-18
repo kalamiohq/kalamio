@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useNavigate } from "react-router";
 import { ThemeContext, UserContext } from "../App";
 import Logo from "./Logo";
 import UserNavigationPanel from "./user-navigation.component";

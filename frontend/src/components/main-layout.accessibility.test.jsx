@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import MainLayout from './main-layout.component'
 
@@ -31,7 +31,7 @@ describe('MainLayout skip link', () => {
     const entryCount = window.history.length
 
     render(
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<h1>Feed</h1>} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import Icon from "./Icon";
 import AnimationWrapper from "../common/page-animation";
 import Loader from "./loader.component";

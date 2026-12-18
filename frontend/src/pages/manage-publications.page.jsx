@@ -1,7 +1,7 @@
 import api from "../common/api";
 import usePageTitle from "../common/usePageTitle";
 import { useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { UserContext } from "../App";
 import Loader from "../components/loader.component";
 import AnimationWrapper from "../common/page-animation";

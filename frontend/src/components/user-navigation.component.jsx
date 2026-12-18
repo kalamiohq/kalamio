@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import AnimationWrapper from "../common/page-animation";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { UserContext } from "../App";
 import { removeFromSession } from "../common/session";
 import { revokeSessionOnServer } from "../common/api";

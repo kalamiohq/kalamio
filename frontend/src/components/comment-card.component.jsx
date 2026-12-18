@@ -7,7 +7,7 @@ import api from "../common/api";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import ConfirmModal from "./confirm-modal.component";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
 

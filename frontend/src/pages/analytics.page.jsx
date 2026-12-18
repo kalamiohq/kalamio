@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import usePageTitle from "../common/usePageTitle";
 import AnimationWrapper from "../common/page-animation";
 import Loader from "../components/loader.component";
