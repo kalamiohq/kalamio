@@ -56,7 +56,7 @@ const deleteComments = async (_id, req) => {
 };
 
 // Add comment
-export const addComment = (req, res) => {
+export const addComment = async (req, res) => {
 
     let user_id = req.user;
 
@@ -95,6 +95,20 @@ export const addComment = (req, res) => {
     if (!sanitizedComment.length) {
         return res.status(403).json({ error: "Write something to leave a comment" });
     }
+
+    // The post's author comes from the post itself, not from the request (the notifications page,
+    // for one, sends the commenter's id as blog_author), and a reply's parent must be on this post.
+    const [post, parent] = await Promise.all([
+        Post.findById(_id).select("author").lean(),
+        replying_to ? Comment.exists({ _id: replying_to, blog_id: _id }) : null,
+    ]);
+    if (!post) {
+        return res.status(404).json({ error: "Post not found" });
+    }
+    if (replying_to && !parent) {
+        return res.status(404).json({ error: "Comment not found" });
+    }
+    blog_author = post.author;
 
     let commentObj = {
         blog_id: _id,
@@ -146,7 +160,8 @@ export const addComment = (req, res) => {
             })
 
             if(notification_id){
-                Notification.findOneAndUpdate({ _id: notification_id }, { reply: commentFile._id })
+                // Only the replier's own notification gets the link to their reply.
+                Notification.findOneAndUpdate({ _id: notification_id, notification_for: user_id }, { reply: commentFile._id })
                 .catch(err => console.error('[Comment] Failed to update notification reply:', err.message));
             }
 
@@ -275,32 +290,35 @@ export const getReplies = (req, res) => {
 };
 
 // Delete comment
-export const deleteComment = (req, res) => {
+export const deleteComment = async (req, res) => {
 
     let user_id = req.user;
 
     let { _id } = req.body;
 
-    Comment.findOne({ _id })
-    .then(async comment => {
+    const comment = await Comment.findOne({ _id }).select("commented_by blog_id").lean();
+    if (!comment) {
+        return res.status(404).json({ error: "Comment not found" });
+    }
 
-        if(user_id == comment.commented_by.toString() || user_id == comment.blog_author.toString()){
+    // The commenter and the post's author can delete a comment. The author is read from the post:
+    // comment.blog_author used to be copied from the request, so older comments can name someone else.
+    let canDelete = String(comment.commented_by) === String(user_id);
+    if (!canDelete) {
+        const post = await Post.findById(comment.blog_id).select("author").lean();
+        canDelete = Boolean(post) && String(post.author) === String(user_id);
+    }
 
-            // Awaited so the route's invalidateCacheOnWrite(['feed']) — which fires on res.json —
-            // flushes the cached feed only AFTER the count decrements committed. Also means the
-            // client's post-delete refetch can no longer see not-yet-deleted replies.
-            await deleteComments(_id, req)
+    if (!canDelete) {
+        return res.status(403).json({ error: "You can not delete this comment" });
+    }
 
-            return res.status(200).json({ 'status': 'done' });
+    // Awaited so the route's invalidateCacheOnWrite(['feed']) — which fires on res.json —
+    // flushes the cached feed only AFTER the count decrements committed. Also means the
+    // client's post-delete refetch can no longer see not-yet-deleted replies.
+    await deleteComments(_id, req)
 
-        } else {
-            return res.status(403).json({ error: "You can not delete this comment" });
-        }
-
-    })
-    .catch(err => {
-        return res.status(500).json({ error: err.message });
-    })
+    return res.status(200).json({ 'status': 'done' });
 
 };
 

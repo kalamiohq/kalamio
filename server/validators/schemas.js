@@ -59,7 +59,8 @@ export const deleteBlogSchema = z.object({
 export const addCommentSchema = z.object({
     _id: z.string().min(1, 'Blog ID is required'),
     comment: z.string().min(1, 'Comment cannot be empty').max(5000, 'Comment too long'),
-    blog_author: z.string().min(1, 'Blog author is required'),
+    // Not used: addComment reads the author from the post. Still accepted so older clients pass.
+    blog_author: z.string().optional(),
     replying_to: z.string().optional(),
     notification_id: z.string().optional(),
     // A reply from the short-post composer can carry images and a poll, which addComment checks.
