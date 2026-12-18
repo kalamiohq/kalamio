@@ -179,4 +179,21 @@ describe('MainLayout scroll behavior', () => {
     window.dispatchEvent(new Event('resize'))
     expect(topBar.style.transform).toBe('')
   })
+
+  it('re-baselines lastScrollY on height-only resize at the bottom so the bar does not falsely reveal', () => {
+    const { container } = renderLayout()
+    const topBar = container.querySelector('.mobile-top-bar')
+
+    // Scroll to the bottom (maxScroll = 2000 - 800 = 1200)
+    scrollToY(1200)
+    expect(topBar.style.transform).toBe('translateY(-112px)')
+
+    // Viewport grows (e.g. mobile toolbar hides), lowering maxScroll to 1140
+    setViewport({ width: 375, height: 860, scrollHeight: 2000 })
+    window.dispatchEvent(new Event('resize'))
+
+    // Browser clamps scrollY to 1140; this must not look like an upward scroll
+    scrollToY(1140)
+    expect(topBar.style.transform).toBe('translateY(-112px)')
+  })
 })

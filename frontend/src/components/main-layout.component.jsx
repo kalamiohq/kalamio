@@ -160,6 +160,7 @@ const MainLayout = () => {
 
         let lastWidth = window.innerWidth;
         const handleResize = () => {
+            lastScrollY = clampScrollY(window.scrollY);
             // Mobile browsers fire resize when their address bar hides/shows during scroll;
             // only reset on width changes so the bar doesn't pop back mid-scroll.
             if (window.innerWidth === lastWidth) return;
