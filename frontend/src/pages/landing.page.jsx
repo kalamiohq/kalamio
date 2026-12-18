@@ -12,12 +12,11 @@ import {
     useTransform,
     useReducedMotion,
 } from "framer-motion";
-import { ThemeContext, UserContext } from "../App";
-import { storeInSession } from "../common/session";
-import { applyTheme } from "../common/theme";
+import { UserContext } from "../App";
 import { useSeo } from "../common/useSeo";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
+import ThemeSwitcher from "../components/ThemeSwitcher";
 
 const TOPICS = [
     { label: "Productivity", icon: "schedule" },
@@ -142,7 +141,6 @@ const Chip = ({ chip, active, onPick, sx, sy }) => {
 };
 
 const LandingPage = () => {
-    const { theme, setTheme } = useContext(ThemeContext);
     const { userAuth: { access_token } } = useContext(UserContext);
     const reduced = useReducedMotion();
 
@@ -188,13 +186,6 @@ const LandingPage = () => {
         cy.set(e.clientY);
     };
 
-    const toggleTheme = () => {
-        const newTheme = theme === "light" ? "dark" : "light";
-        applyTheme(newTheme);
-        setTheme(newTheme);
-        storeInSession("theme", newTheme);
-    };
-
     const topic = TOPICS[index];
 
     return (
@@ -211,14 +202,7 @@ const LandingPage = () => {
                     <Logo title={null} />
                 </Link>
                 <div className="landing__header-actions">
-                    <button
-                        type="button"
-                        className="landing__theme-btn"
-                        onClick={toggleTheme}
-                        aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-                    >
-                        <Icon name={theme === "light" ? "dark_mode" : "light_mode"} />
-                    </button>
+                    <ThemeSwitcher triggerClassName="landing__theme-btn" />
                     {access_token ? (
                         <Link to="/" className="landing__btn-solid">Open Kalamio</Link>
                     ) : (

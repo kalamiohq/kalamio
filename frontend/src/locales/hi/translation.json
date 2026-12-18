@@ -1,4 +1,9 @@
 {
+  "theme": {
+    "system": "सिस्टम",
+    "light": "लाइट",
+    "dark": "डार्क"
+  },
   "common": {
     "search": "खोजें",
     "write": "लिखें",
@@ -7,10 +12,8 @@
     "signIn": "साइन इन",
     "signUp": "साइन अप",
     "signOut": "साइन आउट",
-    "toggleTheme": "थीम बदलें",
     "dashboard": "डैशबोर्ड",
-    "darkMode": "डार्क मोड",
-    "lightMode": "लाइट मोड",
+    "theme": "थीम",
     "create": "बनाएँ",
     "post": "पोस्ट",
     "shareQuickThought": "अपने विचार साझा करें",

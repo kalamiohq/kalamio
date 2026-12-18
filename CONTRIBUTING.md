@@ -48,7 +48,6 @@ Click the badge above (or **Code → Codespaces → Create codespace** on GitHub
 environment with Node 22, MongoDB, Redis, RustFS, Mailpit, and seeded demo data.
 
 Once the Codespace finishes starting:
-
 - Forwarded port **5173** opens the app — log in as **`demo@example.com`** with password **`Demo1234`**.
 - Forwarded port **8025** opens Mailpit (the local email inbox), and port **8080** is the API.
 - The API and Vite dev servers start automatically in the background (logs are in
@@ -94,13 +93,13 @@ two browsers to test likes, follows and chat. The welcome article lists every ac
 You can also sign up with your own email: the verification code is "emailed" to the local
 inbox at **http://localhost:8025**.
 
-| What                             | Where                                                               |
-| -------------------------------- | ------------------------------------------------------------------- |
-| App                              | http://localhost:5173                                               |
-| API                              | http://localhost:8080                                               |
-| Email inbox (Mailpit)            | http://localhost:8025                                               |
-| Uploaded images (RustFS console) | http://localhost:9001 — login `kalamio` / `kalamio-dev-secret`      |
-| MongoDB                          | `mongodb://localhost:27017/kalamio` (use MongoDB Compass to browse) |
+| What | Where |
+|---|---|
+| App | http://localhost:5173 |
+| API | http://localhost:8080 |
+| Email inbox (Mailpit) | http://localhost:8025 |
+| Uploaded images (RustFS console) | http://localhost:9001 — login `kalamio` / `kalamio-dev-secret` |
+| MongoDB | `mongodb://localhost:27017/kalamio` (use MongoDB Compass to browse) |
 
 **Useful commands**
 
@@ -196,10 +195,10 @@ loaded rather than included in the initial English bundle.
 2. **Make your change.** Keep pull requests focused — one fix or feature per PR is much
    easier to review.
 3. **Add or update tests** when you change behavior. Both apps use Vitest:
-    ```bash
-    cd server && npm test
-    cd frontend && npm test && npm run build
-    ```
+   ```bash
+   cd server && npm test
+   cd frontend && npm test && npm run build
+   ```
 4. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/):
    `feat: add draft autosave`, `fix: crash when replying to a deleted comment`.
    Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, and `chore`.
@@ -218,12 +217,12 @@ loaded rather than included in the initial English bundle.
    description. If the PR changes UI code but nothing looks different, tick
    **No visible change** in the template instead.
 4. Make sure:
-    - the CLA check (`license/cla`) is green (sign as its comment explains if it isn't,
-      or comment `recheck` to run it again),
-    - CI passes (frontend build + tests, server tests),
-    - the PR title, CodeQL and dependency review checks pass. Dependency review
-      fails if the PR adds a package with a known high-severity vulnerability or
-      a license that isn't compatible with AGPL-3.0.
+   - the CLA check (`license/cla`) is green (sign as its comment explains if it isn't,
+     or comment `recheck` to run it again),
+   - CI passes (frontend build + tests, server tests),
+   - the PR title, CodeQL and dependency review checks pass. Dependency review
+     fails if the PR adds a package with a known high-severity vulnerability or
+     a license that isn't compatible with AGPL-3.0.
 5. CodeRabbit (an AI reviewer) leaves a first review within a few minutes. You can
    reply to it in the PR. Its comments are suggestions, not requirements.
 6. A maintainer will review it. We may ask for changes — that's a normal part of the process.
@@ -243,10 +242,10 @@ Got a pull request merged? That's worth celebrating. When it's merged, a comment
 gives you ready-made share links and a suggested post. Post about it on LinkedIn or X and tag
 us, and we'll like and reshare it:
 
-|              | Tag                                                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| | Tag |
+|---|---|
 | **LinkedIn** | [Harish Sehlangia](https://linkedin.com/in/harishsehlangia) and the [Kalamio page](https://www.linkedin.com/company/kalamio) |
-| **X**        | [@harishsehlangia](https://x.com/harishsehlangia) and [@kalamiohq](https://x.com/kalamiohq)                                  |
+| **X** | [@harishsehlangia](https://x.com/harishsehlangia) and [@kalamiohq](https://x.com/kalamiohq) |
 
 On LinkedIn, type `@` and pick the name from the list, or it won't become a tag. Add
 `#KalamioContributor` so we can find your post even if the tag doesn't stick.

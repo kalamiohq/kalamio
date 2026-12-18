@@ -83,11 +83,15 @@
       }
       // Apply saved theme to <html> before first paint so the splash bg and the
       // browser bar match. The app stores the theme as plain text in localStorage
-      // (common/session.jsx), so don't JSON.parse it. Dark is the default (no
-      // attribute). Keep colours in sync with common/theme.js.
+      // (common/session.jsx), so don't JSON.parse it. System is the default (follows
+      // prefers-color-scheme), and dark is the attribute-less fallback. Keep
+      // colours in sync with common/theme.js.
       (function() {
+        var saved = null;
+        try { saved = localStorage.getItem('theme'); } catch(e) {}
         try {
-          if (localStorage.getItem('theme') === 'light') {
+          var isLight = saved === 'light' || (saved !== 'dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+          if (isLight) {
             document.documentElement.setAttribute('data-theme', 'light');
             var m = document.querySelector('meta[name="theme-color"]');
             if (m) m.setAttribute('content', '#FCFCFA');

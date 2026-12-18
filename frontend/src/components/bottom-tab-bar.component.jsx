@@ -89,14 +89,14 @@ const BottomTabBar = () => {
                     {({ isActive }) => (
                         <>
                             <Icon name="subscriptions" className="text-2xl" filled={isActive} />
-                            <span>{t("navigation.subscriptions")}</span>
+                            <span>{t("navigation.subs")}</span>
                         </>
                     )}
                 </NavLink>
             ) : (
                 <Link to="/signin" className="bottom-tab-bar__item">
                     <Icon name="subscriptions" className="text-2xl" />
-                    <span>{t("navigation.subscriptions")}</span>
+                    <span>{t("navigation.subs")}</span>
                 </Link>
             )}
 

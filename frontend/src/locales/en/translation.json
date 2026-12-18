@@ -1,4 +1,9 @@
 {
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "common": {
     "search": "Search",
     "write": "Write",
@@ -7,10 +12,8 @@
     "signIn": "Sign in",
     "signUp": "Sign Up",
     "signOut": "Sign Out",
-    "toggleTheme": "Toggle theme",
     "dashboard": "Dashboard",
-    "darkMode": "Dark Mode",
-    "lightMode": "Light Mode",
+    "theme": "Theme",
     "create": "Create",
     "post": "Post",
     "shareQuickThought": "Share a quick thought",

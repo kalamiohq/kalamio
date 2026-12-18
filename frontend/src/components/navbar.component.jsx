@@ -1,13 +1,12 @@
 import { useContext, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router";
-import { ThemeContext, UserContext } from "../App";
+import { UserContext } from "../App";
 import Logo from "./Logo";
 import UserNavigationPanel from "./user-navigation.component";
-import { storeInSession } from "../common/session";
-import { applyTheme } from "../common/theme";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { useTranslation } from "react-i18next";
+import ThemeSwitcher from "./ThemeSwitcher";
 import { useNewNotification, useUnreadMessages } from "../hooks/queries";
 
 const Navbar = () => {
@@ -16,8 +15,6 @@ const Navbar = () => {
     const [ searchBoxVisibility, setSearchBoxVisibility ] = useState(false)
     const [ userNavPanel, setUserNavPanel ] = useState(false);
     const { userAuth, userAuth: { access_token, profile_img }, setUserAuth } =  useContext(UserContext);
-
-    let { theme, setTheme } = useContext(ThemeContext);
 
     // TanStack Query hooks — auto-poll + socket-invalidated
     const { data: notificationData } = useNewNotification();
@@ -43,13 +40,6 @@ const Navbar = () => {
         setTimeout(() => {
             setUserNavPanel(false);
         }, 300);
-    }
-
-    const changeTheme = () => {
-        const newTheme = theme === "light" ? "dark" : "light";
-        applyTheme(newTheme);
-        setTheme(newTheme);
-        storeInSession("theme", newTheme);
     }
 
     return(
@@ -84,13 +74,10 @@ const Navbar = () => {
                         <p>{t("common.write")}</p>
                     </Link>
 
-                    <button 
-                        className="w-12 h-12 rounded-full bg-grey relative hover:bg-grey/80 flex items-center justify-center transition-colors"
-                        onClick={changeTheme}
-                        aria-label={t("common.toggleTheme")}
-                    >
-                        <Icon name={theme === "light" ? "dark_mode" : "light_mode"} className="text-2xl" />
-                    </button>
+                    <ThemeSwitcher
+                        triggerClassName="w-12 h-12 rounded-full bg-grey relative hover:bg-grey/80 flex items-center justify-center transition-colors"
+                        iconClassName="text-2xl"
+                    />
 
 
                     {
