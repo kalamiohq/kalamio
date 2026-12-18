@@ -17,7 +17,7 @@ const SocialIcon = ({ platform, url, className = "" }) => {
     if (!path || !href) return null;
 
     return (
-        <Link to={href} target="_blank" aria-label={platform}>
+        <Link to={href} target="_blank" aria-label={platform} className="inline-flex items-center justify-center min-w-[24px] min-h-[24px]">
             <svg
                 role="img"
                 viewBox="0 0 24 24"
