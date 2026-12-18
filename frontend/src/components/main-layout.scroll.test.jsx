@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MainLayout from './main-layout.component'
 
@@ -160,5 +160,23 @@ describe('MainLayout scroll behavior', () => {
     expect(topBar.style.transform).toBe('')
     expect(document.body).toHaveClass('scroll-up')
     expect(document.body).not.toHaveClass('scroll-down')
+  })
+
+  it('ignores height-only resize events during scroll, but resets when width changes', () => {
+    const { container } = renderLayout()
+    const topBar = container.querySelector('.mobile-top-bar')
+
+    scrollToY(200)
+    expect(topBar.style.transform).toBe('translateY(-112px)')
+
+    // Simulate mobile browser toolbar hiding/showing (height changes, width unchanged)
+    setViewport({ width: 375, height: 860, scrollHeight: 2000 })
+    window.dispatchEvent(new Event('resize'))
+    expect(topBar.style.transform).toBe('translateY(-112px)')
+
+    // Actual orientation / viewport width change resets the bar
+    setViewport({ width: 768, height: 860, scrollHeight: 2000 })
+    window.dispatchEvent(new Event('resize'))
+    expect(topBar.style.transform).toBe('')
   })
 })

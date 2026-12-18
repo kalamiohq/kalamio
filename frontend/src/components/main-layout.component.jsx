@@ -158,7 +158,12 @@ const MainLayout = () => {
             }
         };
 
+        let lastWidth = window.innerWidth;
         const handleResize = () => {
+            // Mobile browsers fire resize when their address bar hides/shows during scroll;
+            // only reset on width changes so the bar doesn't pop back mid-scroll.
+            if (window.innerWidth === lastWidth) return;
+            lastWidth = window.innerWidth;
             headerOffset = 0;
             scrollUpAccum = 0;
             inTopBounce = false;
