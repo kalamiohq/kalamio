@@ -2,26 +2,23 @@ import { useState, useContext, useRef, useEffect, useCallback } from "react";
 import { UserContext } from "../App";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
-import { uploadImage } from "../common/aws";
 import api from "../common/api";
 import toast from "react-hot-toast";
 import { getDay } from "../common/date";
+import { usePostAttachments } from "../hooks/usePostAttachments";
+import { AttachedImages, PollEditor, AttachmentButtons } from "./post-attachments.component";
 
 const MAX_CHARS = 9999;
-const MAX_IMAGES = 4;
-const MAX_POLL_OPTIONS = 6;
 
-const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) => {
+const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId }) => {
 
     const { userAuth: { access_token, profile_img, fullname, username } } = useContext(UserContext);
 
     // ── Composer state ──
     const [textContent, setTextContent] = useState("");
-    const [images, setImages] = useState([]);
-    const [uploading, setUploading] = useState(false);
-    const [showPoll, setShowPoll] = useState(false);
-    const [pollQuestion, setPollQuestion] = useState("");
-    const [pollOptions, setPollOptions] = useState(["", ""]);
+    // Images and poll (shared with the comment field's replies to short posts)
+    const attachments = usePostAttachments();
+    const { load: loadAttachments, reset: resetAttachments } = attachments;
     const [posting, setPosting] = useState(false);
 
     // ── Publication state ──
@@ -52,7 +49,6 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
     const [draftMenuOpen, setDraftMenuOpen] = useState(null); // blog_id of open menu
 
     const textareaRef = useRef(null);
-    const fileInputRef = useRef(null);
     const searchTimeoutRef = useRef(null);
 
     // Auto-focus textarea when modal opens
@@ -73,6 +69,16 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
         }
     }, [isOpen, access_token]);
 
+    // Clears what's being written. It only calls stable functions, so it keeps one identity and the
+    // effect below can depend on it.
+    const resetComposer = useCallback(() => {
+        setTextContent("");
+        resetAttachments();
+        setEditingDraftId(null);
+        setEditingPublishedId(null);
+        setSelectedPub(null);
+    }, [resetAttachments]);
+
     // Reset everything when modal closes
     useEffect(() => {
         if (!isOpen) {
@@ -86,7 +92,7 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
             setShowDiscard(false);
             setDraftMenuOpen(null);
         }
-    }, [isOpen]);
+    }, [isOpen, resetComposer]);
 
     // Load existing post for editing
     useEffect(() => {
@@ -94,12 +100,7 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
             api.post("/get-blog", { blog_id: editBlogId, mode: "edit" })
             .then(({ data: { blog } }) => {
                 setTextContent(blog.text_content || "");
-                setImages(blog.images || []);
-                if (blog.poll && blog.poll.options && blog.poll.options.length > 0) {
-                    setShowPoll(true);
-                    setPollQuestion(blog.poll.question || "");
-                    setPollOptions(blog.poll.options.map(opt => opt.text || ""));
-                }
+                loadAttachments(blog);
                 if (blog.publication) {
                     setSelectedPub(blog.publication._id || blog.publication);
                 } else {
@@ -118,24 +119,13 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
                 toast.error("Failed to load post for editing");
             });
         }
-    }, [isOpen, editBlogId]);
+    }, [isOpen, editBlogId, loadAttachments]);
 
     // ── Helpers ──
-    const hasContent = textContent.trim().length > 0 || images.length > 0;
+    const hasContent = textContent.trim().length > 0 || attachments.images.length > 0;
     const activeEditId = editingDraftId || editingPublishedId;
     const isExternalEditPending = Boolean(editBlogId && !editingDraftId && !editingPublishedId);
     const isEditingPublishedPost = Boolean(editingPublishedId || isExternalEditPending);
-
-    const resetComposer = () => {
-        setTextContent("");
-        setImages([]);
-        setShowPoll(false);
-        setPollQuestion("");
-        setPollOptions(["", ""]);
-        setEditingDraftId(null);
-        setEditingPublishedId(null);
-        setSelectedPub(null);
-    };
 
     const resetAndClose = () => {
         resetComposer();
@@ -261,79 +251,12 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
         }, 0);
     };
 
-    // ── Image upload ──
-    const handleImageUpload = async (e) => {
-        const files = Array.from(e.target.files);
-        if (!files.length) return;
-        const remaining = MAX_IMAGES - images.length;
-        if (remaining <= 0) {
-            toast.error(`Maximum ${MAX_IMAGES} images allowed`);
-            return;
-        }
-        const toUpload = files.slice(0, remaining);
-        setUploading(true);
-        try {
-            for (const file of toUpload) {
-                if (!file.type.startsWith("image/")) {
-                    toast.error("Please select image files only");
-                    continue;
-                }
-                const url = await uploadImage(file);
-                if (url) setImages(prev => [...prev, url]);
-            }
-        } catch {
-            toast.error("Image upload failed");
-        } finally {
-            setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-        }
-    };
-
-    const removeImage = (index) => {
-        setImages(prev => prev.filter((_, i) => i !== index));
-    };
-
-    // ── Poll ──
-    const addPollOption = () => {
-        if (pollOptions.length < MAX_POLL_OPTIONS) {
-            setPollOptions(prev => [...prev, ""]);
-        }
-    };
-    const updatePollOption = (index, value) => {
-        setPollOptions(prev => prev.map((opt, i) => i === index ? value : opt));
-    };
-    const removePollOption = (index) => {
-        if (pollOptions.length > 2) {
-            setPollOptions(prev => prev.filter((_, i) => i !== index));
-        }
-    };
-    const togglePoll = () => {
-        if (showPoll) {
-            setShowPoll(false);
-            setPollQuestion("");
-            setPollOptions(["", ""]);
-        } else {
-            setShowPoll(true);
-        }
-    };
-
     // ── Build blog payload ──
     const buildPayload = (draft = false) => {
-        let pollData = null;
-        if (showPoll) {
-            const validOptions = pollOptions.filter(opt => opt.trim());
-            if (validOptions.length >= 2) {
-                pollData = {
-                    question: pollQuestion.trim(),
-                    options: validOptions.map(text => ({ text: text.trim(), votes: 0 })),
-                    total_votes: 0
-                };
-            }
-        }
         return {
             text_content: textContent,
-            images,
-            poll: pollData,
+            images: attachments.images,
+            poll: attachments.buildPoll(),
             draft,
             publication: selectedPub || null,
             ...(activeEditId ? { id: activeEditId } : {})
@@ -343,26 +266,11 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
     // ── Post (publish) ──
     const handlePost = async () => {
         if (!textContent.trim()) return toast.error("Write something to post");
-        if (showPoll) {
-            const validOptions = pollOptions.filter(opt => opt.trim());
-            if (validOptions.length < 2) return toast.error("Poll needs at least 2 options");
-        }
+        if (attachments.showPoll && !attachments.buildPoll()) return toast.error("Poll needs at least 2 options");
         setPosting(true);
         const loadingToast = toast.loading(activeEditId ? "Updating…" : "Posting…");
         try {
-            if (replyTo) {
-                // Submit as a comment
-                const payload = {
-                    _id: replyTo._id || replyTo.blog_id,
-                    blog_author: replyTo.author._id,
-                    comment: textContent,
-                    images: images,
-                    poll: showPoll ? buildPayload(false).poll : undefined
-                };
-                await api.post("/add-comment", payload);
-            } else {
-                await api.post("/create-text-post", buildPayload(false));
-            }
+            await api.post("/create-text-post", buildPayload(false));
             toast.dismiss(loadingToast);
             toast.success("Posted");
             resetAndClose();
@@ -411,7 +319,6 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
 
     // ── Drafts button click logic ──
     const handleDraftsClick = () => {
-        if (replyTo) return; // No drafts for replies yet
         if (isEditingPublishedPost) return;
 
         if (editingDraftId) {
@@ -437,16 +344,7 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
     // ── Load a draft into editor ──
     const loadDraft = (draft) => {
         setTextContent(draft.text_content || "");
-        setImages(draft.images || []);
-        if (draft.poll && draft.poll.options && draft.poll.options.length > 0) {
-            setShowPoll(true);
-            setPollQuestion(draft.poll.question || "");
-            setPollOptions(draft.poll.options.map(opt => opt.text || ""));
-        } else {
-            setShowPoll(false);
-            setPollQuestion("");
-            setPollOptions(["", ""]);
-        }
+        attachments.load(draft);
         setEditingDraftId(draft.blog_id);
         setEditingPublishedId(null);
         setDraftMenuOpen(null);
@@ -625,211 +523,6 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
     // ═══════════════════════════════════════════════════
     // COMPOSE VIEW
     // ═══════════════════════════════════════════════════
-    if (replyTo) {
-        return (
-            <div className="tp-composer-overlay" onClick={handleOverlayClick}>
-                <div className="reply-modal" onClick={e => e.stopPropagation()}>
-                    {/* Parent Row */}
-                    <div className="reply-modal__row">
-                        <div className="reply-modal__left">
-                            <Avatar src={replyTo.author.profile_img || replyTo.author.personal_info?.profile_img} alt="author" size={36} />
-                            <div className="reply-modal__line"></div>
-                        </div>
-                        <div className="reply-modal__right">
-                            <div className="reply-modal__header">
-                                <span className="reply-modal__name">{replyTo.author.fullname || replyTo.author.personal_info?.fullname}</span>
-                                <span className="reply-modal__time">{getDay(replyTo.publishedAt || replyTo.commentedAt)}</span>
-                            </div>
-                            <div className="reply-modal__text">
-                                {replyTo.text_content || replyTo.comment}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Current User Row */}
-                    <div className="reply-modal__row" style={{ marginTop: '-4px' }}>
-                        <div className="reply-modal__left">
-                            <Avatar src={profile_img} alt={fullname} size={36} />
-                        </div>
-                        <div className="reply-modal__right">
-                            <div className="reply-modal__name mb-1">{fullname}</div>
-                            <textarea
-                                ref={textareaRef}
-                                className="reply-modal__textarea"
-                                placeholder="Leave a reply..."
-                                value={textContent}
-                                onChange={handleTextChange}
-                                onClick={handleCursorMove}
-                                onKeyUp={handleCursorMove}
-                                maxLength={MAX_CHARS}
-                            />
-
-                            {/* Mentions Dropdown */}
-                            {showMentions && (
-                                <div className="mention-dropdown">
-                                    <div className="mention-dropdown__header">
-                                        <Icon name="search" className="mention-dropdown__search-icon" />
-                                        <input 
-                                            type="text" 
-                                            className="mention-dropdown__search-input" 
-                                            placeholder="Search people..."
-                                            value={mentionQuery}
-                                            onChange={(e) => {
-                                                setMentionQuery(e.target.value);
-                                                clearTimeout(mentionTimeoutRef.current);
-                                                mentionTimeoutRef.current = setTimeout(() => {
-                                                    fetchMentions(e.target.value);
-                                                }, 300);
-                                            }}
-                                        />
-                                        <button className="mention-dropdown__close" onClick={() => setShowMentions(false)}>
-                                            <Icon name="close" className="text-base" />
-                                        </button>
-                                    </div>
-                                    <div className="mention-dropdown__list">
-                                        {mentionResults.length > 0 ? (
-                                            mentionResults.map((user, i) => (
-                                                <div 
-                                                    key={i} 
-                                                    className="mention-dropdown__item"
-                                                    onClick={() => insertMention(user.personal_info.username)}
-                                                >
-                                                    <Avatar src={user.personal_info.profile_img} alt={user.personal_info.fullname} size={28} />
-                                                    <div className="mention-dropdown__info">
-                                                        <span className="mention-dropdown__fullname">{user.personal_info.fullname}</span>
-                                                        <span className="mention-dropdown__username">@{user.personal_info.username}</span>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <div className="p-3 text-center text-sm text-dark-grey">No users found</div>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Images */}
-                            {images.length > 0 && (
-                                <div className={`tp-composer__images tp-composer__images--${Math.min(images.length, 4)}`}>
-                                    {images.map((url, i) => (
-                                        <div key={i} className="tp-composer__image-wrapper">
-                                            <img src={url} alt={`Upload ${i + 1}`} />
-                                            <button
-                                                className="tp-composer__image-remove"
-                                                onClick={() => removeImage(i)}
-                                                aria-label="Remove image"
-                                            >
-                                                <Icon name="close" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* Poll Creator */}
-                            {showPoll && (
-                                <div className="tp-composer__poll">
-                                    <div className="tp-composer__poll-header">
-                                        <span className="tp-composer__poll-title flex-1 flex items-center">
-                                            <Icon name="poll" className="text-base align-middle mr-2" />
-                                            <input 
-                                                type="text" 
-                                                placeholder="Ask a question..."
-                                                value={pollQuestion}
-                                                onChange={(e) => setPollQuestion(e.target.value)}
-                                                className="bg-transparent border-none outline-none text-[15px] w-full font-medium placeholder:font-normal placeholder:opacity-70"
-                                            />
-                                        </span>
-                                        <button className="tp-composer__poll-remove" onClick={togglePoll} aria-label="Remove poll">
-                                            <Icon name="close" />
-                                        </button>
-                                    </div>
-
-                                    {pollOptions.map((opt, i) => (
-                                        <div key={i} className="tp-composer__poll-option">
-                                            <input
-                                                type="text"
-                                                placeholder={`Option ${i + 1}`}
-                                                value={opt}
-                                                onChange={(e) => updatePollOption(i, e.target.value)}
-                                                maxLength={100}
-                                            />
-                                            {pollOptions.length > 2 && (
-                                                <button
-                                                    className="tp-composer__poll-remove"
-                                                    onClick={() => removePollOption(i)}
-                                                    aria-label="Remove option"
-                                                >
-                                                    <Icon name="close" className="text-base" />
-                                                </button>
-                                            )}
-                                        </div>
-                                    ))}
-
-                                    {pollOptions.length < MAX_POLL_OPTIONS && (
-                                        <button className="tp-composer__poll-add" onClick={addPollOption}>
-                                            <Icon name="add" className="text-lg" />
-                                            Add another option
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Footer aligned with textarea */}
-                            <div className="reply-modal__footer">
-                                <div className="tp-composer__toolbar">
-                            <button
-                                className={`tp-composer__tool-btn ${images.length > 0 ? 'tp-composer__tool-btn--active' : ''}`}
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={images.length >= MAX_IMAGES || uploading}
-                                title="Add images"
-                            >
-                                <Icon name="image" />
-                            </button>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                hidden
-                                onChange={handleImageUpload}
-                            />
-                            <button
-                                className={`tp-composer__tool-btn ${showPoll ? 'tp-composer__tool-btn--active' : ''}`}
-                                onClick={togglePoll}
-                                title={showPoll ? "Remove poll" : "Add poll"}
-                            >
-                                <Icon name="poll" />
-                            </button>
-                            <button
-                                className={`tp-composer__tool-btn`}
-                                onClick={handleMentionIconClick}
-                                title="Mention someone"
-                            >
-                                <Icon name="alternate_email" />
-                            </button>
-                        </div>
-
-                        <div className="reply-modal__actions">
-                            <button className="reply-modal__cancel-btn" onClick={resetAndClose}>
-                                Cancel
-                            </button>
-                            <button
-                                className="reply-modal__post-btn"
-                                onClick={handlePost}
-                                disabled={(!textContent.trim() && !showPoll && images.length === 0) || posting || uploading}
-                            >
-                                {posting ? "Posting..." : "Post"}
-                            </button>
-                        </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="tp-composer-overlay" onClick={handleOverlayClick}>
             <div className="tp-composer">
@@ -844,49 +537,46 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        {!replyTo && (
-                            <div className="relative flex items-center">
-                                <button 
-                                    className={`tp-composer__drafts-btn ${isEditingPublishedPost ? 'cursor-default opacity-80' : ''}`}
-                                    onClick={() => !isEditingPublishedPost && setShowPubDropdown(!showPubDropdown)}
-                                >
-                                    <span className="truncate max-w-[120px]">
-                                        {selectedPub && publications ? publications.find(p => p._id === selectedPub)?.title || "My Profile" : "My Profile"}
-                                    </span>
-                                    {!isEditingPublishedPost && <Icon name="expand_more" className="text-dark-grey pointer-events-none text-lg" />}
-                                </button>
-                                
-                                {showPubDropdown && !isEditingPublishedPost && (
-                                    <>
-                                        <div className="fixed inset-0 z-40" onClick={() => setShowPubDropdown(false)} />
-                                        <div className="absolute top-full right-0 mt-2 w-max min-w-[150px] max-w-[220px] bg-white border border-grey rounded-xl shadow-lg z-50 overflow-hidden py-1 flex flex-col">
+                        <div className="relative flex items-center">
+                            <button 
+                                className={`tp-composer__drafts-btn ${isEditingPublishedPost ? 'cursor-default opacity-80' : ''}`}
+                                onClick={() => !isEditingPublishedPost && setShowPubDropdown(!showPubDropdown)}
+                            >
+                                <span className="truncate max-w-[120px]">
+                                    {selectedPub && publications ? publications.find(p => p._id === selectedPub)?.title || "My Profile" : "My Profile"}
+                                </span>
+                                {!isEditingPublishedPost && <Icon name="expand_more" className="text-dark-grey pointer-events-none text-lg" />}
+                            </button>
+                            
+                            {showPubDropdown && !isEditingPublishedPost && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setShowPubDropdown(false)} />
+                                    <div className="absolute top-full right-0 mt-2 w-max min-w-[150px] max-w-[220px] bg-white border border-grey rounded-xl shadow-lg z-50 overflow-hidden py-1 flex flex-col">
+                                        <button 
+                                            className="w-full text-left px-4 py-2.5 text-sm text-dark-grey hover:bg-grey hover:text-black transition-colors"
+                                            onClick={() => { setSelectedPub(null); setShowPubDropdown(false); }}
+                                        >
+                                            My Profile
+                                        </button>
+                                        {publications && publications.map(pub => (
                                             <button 
-                                                className="w-full text-left px-4 py-2.5 text-sm text-dark-grey hover:bg-grey hover:text-black transition-colors"
-                                                onClick={() => { setSelectedPub(null); setShowPubDropdown(false); }}
+                                                key={pub._id}
+                                                className="w-full text-left px-4 py-2.5 text-sm text-dark-grey hover:bg-grey hover:text-black transition-colors truncate"
+                                                onClick={() => { setSelectedPub(pub._id); setShowPubDropdown(false); }}
                                             >
-                                                My Profile
+                                                {pub.title}
                                             </button>
-                                            {publications && publications.map(pub => (
-                                                <button 
-                                                    key={pub._id}
-                                                    className="w-full text-left px-4 py-2.5 text-sm text-dark-grey hover:bg-grey hover:text-black transition-colors truncate"
-                                                    onClick={() => { setSelectedPub(pub._id); setShowPubDropdown(false); }}
-                                                >
-                                                    {pub.title}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        )}
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </div>
                         {!isEditingPublishedPost && (
                             // Mirrors the blog editor: label/icon read as "Save draft" exactly when a
                             // click will save the current work, and "Drafts" (open the list) otherwise.
-                            // Replies don't support drafts (handleDraftsClick no-ops), so never imply save.
                             <button className="tp-composer__drafts-btn" onClick={handleDraftsClick}>
-                                <Icon name={hasContent && !replyTo ? "save" : "draft"} className="text-lg" />
-                                {hasContent && !replyTo ? "Save draft" : "Drafts"}
+                                <Icon name={hasContent ? "save" : "draft"} className="text-lg" />
+                                {hasContent ? "Save draft" : "Drafts"}
                             </button>
                         )}
                     </div>
@@ -954,100 +644,16 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
                     </div>
 
                     {/* Images */}
-                    {images.length > 0 && (
-                        <div className={`tp-composer__images tp-composer__images--${Math.min(images.length, 4)}`}>
-                            {images.map((url, i) => (
-                                <div key={i} className="tp-composer__image-wrapper">
-                                    <img src={url} alt={`Upload ${i + 1}`} />
-                                    <button
-                                        className="tp-composer__image-remove"
-                                        onClick={() => removeImage(i)}
-                                        aria-label="Remove image"
-                                    >
-                                        <Icon name="close" />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    <AttachedImages attachments={attachments} />
 
                     {/* Poll Creator */}
-                    {showPoll && (
-                        <div className="tp-composer__poll">
-                            <div className="tp-composer__poll-header">
-                                <span className="tp-composer__poll-title flex-1 flex items-center">
-                                    <Icon name="poll" className="text-base align-middle mr-2" />
-                                    <input 
-                                        type="text" 
-                                        placeholder="Ask a question..."
-                                        value={pollQuestion}
-                                        onChange={(e) => setPollQuestion(e.target.value)}
-                                        className="bg-transparent border-none outline-none text-[15px] w-full font-medium placeholder:font-normal placeholder:opacity-70"
-                                    />
-                                </span>
-                                <button className="tp-composer__poll-remove" onClick={togglePoll} aria-label="Remove poll">
-                                    <Icon name="close" />
-                                </button>
-                            </div>
-
-                            {pollOptions.map((opt, i) => (
-                                <div key={i} className="tp-composer__poll-option">
-                                    <input
-                                        type="text"
-                                        placeholder={`Option ${i + 1}`}
-                                        value={opt}
-                                        onChange={(e) => updatePollOption(i, e.target.value)}
-                                        maxLength={100}
-                                    />
-                                    {pollOptions.length > 2 && (
-                                        <button
-                                            className="tp-composer__poll-remove"
-                                            onClick={() => removePollOption(i)}
-                                            aria-label="Remove option"
-                                        >
-                                            <Icon name="close" className="text-base" />
-                                        </button>
-                                    )}
-                                </div>
-                            ))}
-
-                            {pollOptions.length < MAX_POLL_OPTIONS && (
-                                <button className="tp-composer__poll-add" onClick={addPollOption}>
-                                    <Icon name="add" className="text-lg" />
-                                    Add another option
-                                </button>
-                            )}
-                        </div>
-                    )}
+                    <PollEditor attachments={attachments} />
                 </div>
 
                 {/* Footer */}
                 <div className="tp-composer__footer">
                     <div className="tp-composer__toolbar">
-                        <button
-                            className={`tp-composer__tool-btn ${images.length > 0 ? 'tp-composer__tool-btn--active' : ''}`}
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={images.length >= MAX_IMAGES || uploading}
-                            title="Add images"
-                        >
-                            <Icon name="image" />
-                        </button>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            hidden
-                            onChange={handleImageUpload}
-                        />
-
-                        <button
-                            className={`tp-composer__tool-btn ${showPoll ? 'tp-composer__tool-btn--active' : ''}`}
-                            onClick={togglePoll}
-                            title={showPoll ? "Remove poll" : "Add poll"}
-                        >
-                            <Icon name="poll" />
-                        </button>
+                        <AttachmentButtons attachments={attachments} />
 
                         <button
                             className={`tp-composer__tool-btn`}
@@ -1065,7 +671,7 @@ const TextPostComposer = ({ isOpen, onClose, onPosted, editBlogId, replyTo }) =>
                         <button
                             className="tp-composer__post-btn"
                             onClick={handlePost}
-                            disabled={!textContent.trim() || posting || uploading}
+                            disabled={!textContent.trim() || posting || attachments.uploading}
                         >
                             {posting ? "Posting..." : "Post"}
                         </button>

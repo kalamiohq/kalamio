@@ -353,6 +353,7 @@ const TextPostCard = ({ content, author, onEdit }) => {
                         onClose={() => setIsReplying(false)}
                         customBlogData={content}
                         onCommentPosted={() => setCommentsCount(prev => prev + 1)}
+                        allowAttachments
                     />
                 </div>
             )}

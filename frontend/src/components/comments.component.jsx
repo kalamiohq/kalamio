@@ -106,7 +106,7 @@ const CommentsContainer = () => {
                 </span>
             </div>
 
-            <CommentField action="Comment" />
+            <CommentField action="Comment" allowAttachments={isTextPost} />
 
             <div className="comments-section__list">
                 {
