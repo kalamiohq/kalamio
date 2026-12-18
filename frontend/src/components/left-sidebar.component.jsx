@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router";
 import { ThemeContext, UserContext } from "../App";
 import { storeInSession, removeFromSession } from "../common/session";
 import { applyTheme } from "../common/theme";

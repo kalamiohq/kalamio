@@ -3,7 +3,7 @@
 // topic chips float around it with mouse parallax, and a cursor spotlight + marquee
 // round out the stage. Everything runs on the app's theme tokens.
 import { useCallback, useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import {
     AnimatePresence,
     motion,

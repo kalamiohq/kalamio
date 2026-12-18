@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { UserContext } from "../App";
 import { BlogContext } from "./blog.page";

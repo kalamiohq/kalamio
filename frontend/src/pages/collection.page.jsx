@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link } from "react-router";
 import { UserContext } from "../App";
 import api from "../common/api";
 import { useQueryClient } from "@tanstack/react-query";

@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import usePageTitle from "../common/usePageTitle";
 import AnimationWrapper from "../common/page-animation";
 import toast from "react-hot-toast";
