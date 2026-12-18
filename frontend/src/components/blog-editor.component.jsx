@@ -41,7 +41,8 @@ const BlogEditor = () => {
     let { title, banner, content, tags, des } = blog;
 
     let { userAuth: { access_token, profile_img, fullname } } = useContext(UserContext);
-    let { theme } = useContext(ThemeContext);
+    let { theme, resolvedTheme } = useContext(ThemeContext);
+    const activeTheme = resolvedTheme || theme;
     let { blog_id } = useParams();
 
     let navigate = useNavigate();
@@ -408,7 +409,7 @@ const BlogEditor = () => {
     const handleImgError = (e) => {
         let img = e.target;
 
-        img.src = theme === "light" ? lightBanner : darkBanner;
+        img.src = activeTheme === "light" ? lightBanner : darkBanner;
     }
 
     // Clear an uploaded cover back to the default placeholder. A banner is only required at publish
@@ -661,7 +662,7 @@ const BlogEditor = () => {
                         >
                             <label htmlFor="uploadbanner" className="cursor-pointer">
                                 <img
-                                    src={banner || (theme === "light" ? lightBanner : darkBanner)}
+                                    src={banner || (activeTheme === "light" ? lightBanner : darkBanner)}
                                     className="z-20"
                                     onError={handleImgError}
                                     />
