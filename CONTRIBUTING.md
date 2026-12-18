@@ -143,6 +143,51 @@ server/            Node.js + Express REST API, MongoDB via Mongoose, Socket.IO
 docker-compose.yml local development services
 ```
 
+## Adding a translation
+
+Kalamio uses `react-i18next` for frontend translations. Translation files are stored in
+`frontend/src/locales/`, with one directory per language.
+
+### Adding or updating a translation key
+
+1. Add the key to the English translation file:
+   `frontend/src/locales/en/translation.json`.
+2. Add the same key to every supported language file, using the appropriate translation.
+   For Hindi, update `frontend/src/locales/hi/translation.json`.
+3. Use the translation key in React components with the `useTranslation` hook:
+
+    ```jsx
+    import { useTranslation } from "react-i18next";
+
+    const Example = () => {
+        const { t } = useTranslation();
+
+        return <h1>{t("navigation.home")}</h1>;
+    };
+    ```
+
+4. Keep translation keys consistent across language files and use descriptive,
+   namespaced keys to organize related text.
+5. Do not hardcode user-facing text in components when it should be translated.
+
+### Adding a new language
+
+1. Create a language directory under `frontend/src/locales/`, using its language code
+   (for example, `frontend/src/locales/<language-code>/`).
+2. Add a `translation.json` file containing translations for all existing keys.
+3. Update `frontend/src/i18n.js` to:
+    - Add the language code to `supportedLngs`.
+    - Configure its translation file to load dynamically through the resources backend.
+4. Add the language as an option in the language selector in
+   `frontend/src/pages/language-settings.page.jsx`.
+5. Display the language's name in its native script, regardless of the currently
+   selected interface language.
+6. Add or update tests to verify language switching, translated UI labels, and
+   persistence through the `kalamio-language` localStorage key.
+
+English is the fallback language. Non-English translation files should be dynamically
+loaded rather than included in the initial English bundle.
+
 ## Making a change
 
 1. **Create a branch** from `main`, named `<type>/<short-description>`, for example

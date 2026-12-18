@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { ThemeContext } from "../App";
 import { THEME_OPTIONS, getSavedTheme, normalizeTheme, saveTheme } from "../common/theme";
+import { useTranslation } from "react-i18next";
 import Icon from "./Icon";
 
 const ThemeSwitcher = ({
@@ -11,6 +12,8 @@ const ThemeSwitcher = ({
     showLabels = false,
     onSelect = null,
 }) => {
+    const { t } = useTranslation();
+    const label = (opt) => t(`theme.${opt.value}`);
     const context = useContext(ThemeContext);
     const theme = normalizeTheme(context?.theme ?? getSavedTheme());
     const activeIndex = Math.max(0, THEME_OPTIONS.findIndex((opt) => opt.value === theme));
@@ -93,7 +96,7 @@ const ThemeSwitcher = ({
         return (
             <div
                 role="radiogroup"
-                aria-label="Theme"
+                aria-label={t("common.theme")}
                 className={`inline-flex items-center rounded-full bg-grey p-1 border border-[rgb(var(--c-border)/0.6)] ${className}`.trim()}
             >
                 {THEME_OPTIONS.map((opt, index) => {
@@ -105,8 +108,8 @@ const ThemeSwitcher = ({
                             type="button"
                             role="radio"
                             aria-checked={active}
-                            aria-label={opt.label}
-                            title={opt.label}
+                            aria-label={label(opt)}
+                            title={label(opt)}
                             tabIndex={active ? 0 : -1}
                             onClick={() => handleSelect(opt.value)}
                             onKeyDown={(e) => handleRadioKeyDown(e, index)}
@@ -117,7 +120,7 @@ const ThemeSwitcher = ({
                             }`}
                         >
                             <Icon name={opt.icon} className="text-[16px]" />
-                            {showLabels && <span>{opt.label}</span>}
+                            {showLabels && <span>{label(opt)}</span>}
                         </button>
                     );
                 })}
@@ -132,7 +135,7 @@ const ThemeSwitcher = ({
                 type="button"
                 className={triggerClassName}
                 onClick={() => setOpen((prev) => !prev)}
-                aria-label={`Theme: ${currentOption.label}`}
+                aria-label={`${t("common.theme")}: ${label(currentOption)}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
             >
@@ -142,7 +145,7 @@ const ThemeSwitcher = ({
             {open && (
                 <div
                     role="menu"
-                    aria-label="Theme"
+                    aria-label={t("common.theme")}
                     className="absolute right-0 top-full mt-2 z-50 min-w-[144px] rounded-[14px] border border-[rgb(var(--c-border))] bg-[rgb(var(--c-surface))] p-1.5 shadow-xl"
                 >
                     {THEME_OPTIONS.map((opt, index) => {
@@ -168,7 +171,7 @@ const ThemeSwitcher = ({
                                 }`}
                             >
                                 <Icon name={opt.icon} className="text-[18px] text-dark-grey" />
-                                <span>{opt.label}</span>
+                                <span>{label(opt)}</span>
                                 {active && <Icon name="check" className="text-[16px] ml-auto text-kalamio-text" />}
                             </button>
                         );

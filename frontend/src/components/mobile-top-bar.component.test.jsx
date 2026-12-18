@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
@@ -7,11 +7,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { UserContext } from '../App'
 import { API } from '../test/msw/handlers'
 import { server } from '../test/msw/server'
+import i18n from '../i18n'
 import MobileTopBar from './mobile-top-bar.component'
 
 const activeClients = []
 
-const renderTopBar = (userAuth = {}) => {
+const renderTopBar = (userAuth = {}, initialEntry = '/') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -22,7 +23,7 @@ const renderTopBar = (userAuth = {}) => {
     ...render(
       <QueryClientProvider client={queryClient}>
         <UserContext.Provider value={{ userAuth, setUserAuth: () => {} }}>
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[initialEntry]}>
             <MobileTopBar />
           </MemoryRouter>
         </UserContext.Provider>
@@ -31,8 +32,13 @@ const renderTopBar = (userAuth = {}) => {
   }
 }
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+
+  await act(async () => {
+    await i18n.changeLanguage('en')
+  })
+
   while (activeClients.length) {
     activeClients.pop().clear()
   }
@@ -91,5 +97,17 @@ describe('MobileTopBar', () => {
     await user.click(screen.getByRole('button', { name: 'Open search' }))
 
     expect(await screen.findByPlaceholderText('Search')).toBeInTheDocument()
+  })
+
+  it('shows the Hindi My Blogs title on the blogs page', async () => {
+    await act(async () => {
+      await i18n.changeLanguage('hi')
+    })
+
+    renderTopBar({ access_token: 'test-token' }, '/dashboard/blogs')
+
+    expect(
+      await screen.findByRole('button', { name: 'मेरे ब्लॉग' }),
+    ).toBeInTheDocument()
   })
 })
