@@ -21,7 +21,7 @@ const AboutUser = ({ className, bio, social_links, joinedAt }) => {
                             const href = safeHref(link);
                             if (!href) return null;
                             return (
-                                <Link to={href} key={key} target="_blank" aria-label="Website" className="inline-flex items-center justify-center min-w-[24px] min-h-[24px]">
+                                <Link to={href} key={key} target="_blank" aria-label="Website" className="touch-target-24">
                                     <Icon name="language" className="text-2xl hover:text-black" />
                                 </Link>
                             );
