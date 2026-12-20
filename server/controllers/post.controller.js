@@ -241,9 +241,11 @@ export const likePost = async (req, res) => {
             // The notification is now only an inbox item for the author. Deleting it no longer
             // destroys the like, so a self-like simply gets no notification at all.
             if (String(blog.author) !== String(user_id)) {
-                const notification = await new Notification({ type: "like", blog: _id, notification_for: blog.author, user: user_id }).save();
-                emitNotification(req, blog.author, { type: "like" });
-                await deliverNotificationEmail(notification, { post: blog });
+                const notification = { type: "like", blog: _id, notification_for: blog.author, user: user_id };
+                await Promise.all([
+                    new Notification(notification).save().then(() => emitNotification(req, blog.author, { type: "like" })),
+                    deliverNotificationEmail(notification, { post: blog }),
+                ]);
             }
 
             emitBlogUpdate(req, blog._id, { total_likes: blog.activity.total_likes });

@@ -402,15 +402,17 @@ export const likeComment = async (req, res) => {
 
             // Notification is only the author's inbox item now; deleting it can't unlike anything.
             if (String(comment.commented_by) !== String(user_id)) {
-                const notification = await new Notification({
+                const notification = {
                     type: "comment_like",
                     blog: comment.blog_id,
                     comment: _id,
                     notification_for: comment.commented_by,
                     user: user_id
-                }).save();
-                emitNotification(req, comment.commented_by, { type: "comment_like" });
-                await deliverNotificationEmail(notification);
+                };
+                await Promise.all([
+                    new Notification(notification).save().then(() => emitNotification(req, comment.commented_by, { type: "comment_like" })),
+                    deliverNotificationEmail(notification),
+                ]);
             }
             return res.status(200).json({ liked_by_user: true, total_likes: comment.activity.total_likes });
         } else {

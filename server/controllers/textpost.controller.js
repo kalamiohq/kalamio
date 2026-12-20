@@ -213,20 +213,20 @@ export const votePoll = (req, res) => {
                 const authorId = post.author.toString();
                 if (authorId !== user_id) {
                     try {
-                        const existing = await Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" });
-                        if (!existing) {
-                            const notification = {
+                        const notification = {
                                 type: "poll_vote",
                                 blog: post._id,
                                 notification_for: post.author,
                                 user: user_id,
                                 option_index,
                             };
-                            new Notification(notification).save()
-                                .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }))
-                                .catch(err => console.error('[PollVote] Notification error:', err.message));
-                            await deliverNotificationEmail(notification, { post });
-                        }
+                        await Promise.all([
+                            Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" }).then(existing => {
+                                if (!existing) return new Notification(notification).save()
+                                    .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }));
+                            }).catch(err => console.error('[PollVote] Notification error:', err.message)),
+                            deliverNotificationEmail(notification, { post }),
+                        ]);
                     } catch (err) {
                         console.error('[PollVote] Notification error:', err.message);
                     }

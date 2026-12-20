@@ -107,6 +107,28 @@ describe('deliverNotificationEmail', () => {
         expect(mocks.findPost).not.toHaveBeenCalled();
     });
 
+    it('links subscription emails to the publication slug', async () => {
+        setup();
+        const event = { ...notification('subscribe-recipient'), type: 'subscribe', publication: 'publication-id' };
+        const enabled = { ...recipient, notification_preferences: { subscribe: { email: true } } };
+        await expect(deliverNotificationEmail(event, { actor, recipient: enabled, publication: { slug: 'news' } }))
+            .resolves.toEqual({ sent: true });
+        expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ contentUrl: 'https://example.test/publication/news' }));
+    });
+
+    it.each([
+        ['comment', 'Jane Doe commented on “A post”.'],
+        ['like', 'Jane Doe liked “A post”.'],
+        ['mention', 'Jane Doe mentioned you in “A post”.'],
+    ])('uses natural wording for %s emails', async (type, message) => {
+        setup();
+        const event = { ...notification('wording-' + type), type, blog: 'post-id' };
+        const enabled = { ...recipient, notification_preferences: { [type]: { email: true } } };
+        await expect(deliverNotificationEmail(event, { actor, recipient: enabled, post: { blog_id: 'post-slug', title: 'A post' } }))
+            .resolves.toEqual({ sent: true });
+        expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ message }));
+    });
+
     it('skips delivery for muted preferences, cooldown and the daily cap', async () => {
         setup();
         const muted = { ...recipient, notification_preferences: { mute_all: true } };

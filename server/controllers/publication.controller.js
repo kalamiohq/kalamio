@@ -391,7 +391,7 @@ export const subscribe = async (req, res) => {
             return res.status(400).json({ error: "Publication ID is required" });
         }
 
-        const publication = await Publication.findById(publication_id).select("owner");
+        const publication = await Publication.findById(publication_id).select("owner slug");
         if (!publication) {
             return res.status(404).json({ error: "Publication not found" });
         }

@@ -127,10 +127,10 @@ const getContentDetails = (notification, actor, post, publication) => {
         const title = post?.title || (post?.text_content || '').replace(/\s+/g, ' ').slice(0, 100);
         const suffix = title ? ` on “${title}”` : '';
         const messages = {
-            like: `${actorName} liked your post${suffix}.`,
-            comment: `${actorName} commented on your post${suffix}.`,
+            like: `${actorName} liked ${title ? `“${title}”` : "your post"}.`,
+            comment: `${actorName} commented on ${title ? `“${title}”` : "your post"}.`,
             reply: `${actorName} replied to your comment${suffix}.`,
-            mention: `${actorName} mentioned you in a post${suffix}.`,
+            mention: `${actorName} mentioned you in ${title ? `“${title}”` : "a post"}.`,
             poll_vote: `${actorName} voted in your poll${suffix}.`,
             comment_like: `${actorName} liked your comment${suffix}.`,
         };
