@@ -137,24 +137,10 @@
 }
 
 /* Smooth theme transition using the View Transitions API */
-::view-transition-old(root) {
-    animation: theme-fade-out 200ms ease-out both;
-}
-
+::view-transition-old(root),
 ::view-transition-new(root) {
-    animation: theme-fade-in 200ms ease-in both;
-}
-
-@keyframes theme-fade-out {
-    to {
-        opacity: 0;
-    }
-}
-
-@keyframes theme-fade-in {
-    from {
-        opacity: 0;
-    }
+    animation-duration: 200ms;
+    animation-timing-function: ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
