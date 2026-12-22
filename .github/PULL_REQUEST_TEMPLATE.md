@@ -17,9 +17,13 @@ Closes #<!-- issue number -->
 Contributing through an open-source program? Tick it, so a maintainer adds the program's labels
 before merging. Some programs only count a pull request if its labels are on it before it's
 merged. Not in a program? Leave these unticked.
+
+Winter of Code Social (WOCS, woc.codesocial.tech) and Social Winter of Code (SWoC, swoc.in) are
+different programs.
 -->
 
 - [ ] Winter of Code Social (WOCS)
+- [ ] Social Winter of Code (SWoC)
 - [ ] Winter of Code 6.0
 - [ ] NSoC (Nexus Spring of Code)
 
