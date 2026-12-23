@@ -177,6 +177,8 @@ const BottomTabBar = () => {
             onPosted={() => {
                 queryClient.invalidateQueries({ queryKey: queryKeys.blogs.latest() });
                 queryClient.invalidateQueries({ queryKey: queryKeys.blogs.following() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.blogs.userWrittenAll() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.publications.feeds() });
             }}
         />
         </>

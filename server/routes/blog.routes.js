@@ -81,7 +81,7 @@ router.post("/batch-isliked", verifyJWT, asyncHandler(batchIsLiked));
 // ── Protected — user dashboard ──────────────────────────────────────
 router.post("/user-written-blogs", verifyJWT, asyncHandler(userWrittenPosts));
 router.post("/user-written-blogs-count", verifyJWT, asyncHandler(userWrittenPostsCount));
-router.post("/delete-blog", verifyJWT, validate(deleteBlogSchema), invalidateCacheOnWrite(['blogs', 'publications']), asyncHandler(deletePost));
+router.post("/delete-blog", verifyJWT, validate(deleteBlogSchema), invalidateCacheOnWrite(['blogs', 'publications', 'profiles']), asyncHandler(deletePost));
 router.post("/bulk-delete-blogs", verifyJWT, invalidateCacheOnWrite(['blogs', 'publications']), asyncHandler(bulkDeleteBlogs));
 
 // ── Protected — text post polls ─────────────────────────────────────

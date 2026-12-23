@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -17,8 +17,27 @@ vi.mock("../hooks/queries", async (importOriginal) => ({
     useArticleCollections: () => ({ data: [] }),
     useFollowStatus: () => ({ data: false }),
 }));
+const TestFeed = ({ postType }) => {
+    const { data: posts } = useQuery({
+        queryKey: queryKeys.blogs.latest(),
+        queryFn: async () => [],
+        initialData: [{ blog_id: "test-post" }],
+        staleTime: Infinity,
+    });
 
-const renderPostMenu = () => {
+    return posts.map((post) => (
+        <article key={post.blog_id}>
+            <span>Test post content</span>
+            <PostMenu
+                blogId={post.blog_id}
+                authorId="test-author"
+                authorUsername="demo"
+                postType={postType}
+            />
+        </article>
+    ));
+};
+const renderPostMenu = (postType = "text_post") => {
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: { retry: false },
@@ -38,12 +57,7 @@ const renderPostMenu = () => {
                 }}
             >
                 <MemoryRouter>
-                    <PostMenu
-                        blogId="test-post"
-                        authorId="test-author"
-                        authorUsername="demo"
-                        postType="text_post"
-                    />
+                <TestFeed postType={postType} />
                 </MemoryRouter>
             </UserContext.Provider>
         </QueryClientProvider>,
@@ -80,8 +94,10 @@ describe("PostMenu", () => {
         vi.spyOn(window, "confirm").mockReturnValue(true);
         const successSpy = vi.spyOn(toast, "success").mockReturnValue("test");
 
-        const queryClient = renderPostMenu();
+        const queryClient = renderPostMenu("blog");
         const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+        expect(screen.getByText("Test post content")).toBeInTheDocument();
 
         await clickDelete(user);
 
@@ -89,7 +105,20 @@ describe("PostMenu", () => {
             expect(invalidateSpy).toHaveBeenCalledWith({
                 queryKey: queryKeys.blogs.all(),
             });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.collections.details(),
+            });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.publications.feeds(),
+            });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.subscribe.feed(),
+            });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.users.profile("demo"),
+            });
             expect(successSpy).toHaveBeenCalledWith("Post deleted");
+            expect(screen.queryByText("Test post content")).not.toBeInTheDocument();
         });
     });
 

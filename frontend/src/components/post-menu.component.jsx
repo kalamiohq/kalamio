@@ -71,6 +71,13 @@ const PostMenu = ({ blogId, authorId, authorUsername, postType, onEdit, onSaveTo
             .then(() => {
                 toast.success("Post deleted");
                 queryClient.invalidateQueries({ queryKey: queryKeys.blogs.all() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.collections.details() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.publications.feeds() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.subscribe.feed() });
+
+                if (authorUsername && postType !== "text_post") {
+                    queryClient.invalidateQueries({ queryKey: queryKeys.users.profile(authorUsername) });
+                }
             })
             .catch((err) => {
                 toast.error(err?.response?.data?.error || "Failed to delete");

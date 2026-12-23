@@ -111,6 +111,12 @@ describe("BottomTabBar", () => {
             expect(invalidateSpy).toHaveBeenCalledWith({
                 queryKey: queryKeys.blogs.following(),
             });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.blogs.userWrittenAll(),
+            });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.publications.feeds(),
+            });
         });
     });
 });
