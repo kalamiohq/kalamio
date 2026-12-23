@@ -1,13 +1,15 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { UserContext } from "../App";
 import { API } from "../test/msw/handlers";
 import { server } from "../test/msw/server";
 import i18n from "../i18n";
 import BottomTabBar from "./bottom-tab-bar.component";
+import userEvent from "@testing-library/user-event";
+import { queryKeys } from "../common/queryKeys";
 
 const renderBottomTabBar = () => {
     const queryClient = new QueryClient({
@@ -22,7 +24,7 @@ const renderBottomTabBar = () => {
         ),
     );
 
-    return render(
+        const result = render(
         <QueryClientProvider client={queryClient}>
             <UserContext.Provider
                 value={{
@@ -42,6 +44,8 @@ const renderBottomTabBar = () => {
             </UserContext.Provider>
         </QueryClientProvider>,
     );
+
+    return { ...result, queryClient };
 };
 
 afterEach(async () => {
@@ -65,5 +69,48 @@ describe("BottomTabBar", () => {
         expect(screen.getByText("चैट")).toBeInTheDocument();
         expect(screen.getByText("सदस्यताएँ")).toBeInTheDocument();
         expect(screen.getByText("आप")).toBeInTheDocument();
+    });
+    it("invalidates the latest and following feeds after posting from mobile", async () => {
+        const user = userEvent.setup();
+
+        server.use(
+            http.post(`${API}/my-publications`, () =>
+                HttpResponse.json({ publications: [] }),
+            ),
+            http.post(`${API}/create-text-post`, () =>
+                HttpResponse.json({ success: true }),
+            ),
+        );
+
+        const { queryClient } = renderBottomTabBar();
+        const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+        await act(async () => {
+            await user.click(screen.getByRole("button", { name: "Create" }));
+        });
+
+        await act(async () => {
+            await user.click(screen.getByText("Post"));
+        });
+
+        await act(async () => {
+            await user.type(
+                screen.getByPlaceholderText("Write to the world..."),
+                "Testing feed updates",
+            );
+        });
+
+        await act(async () => {
+            await user.click(screen.getByRole("button", { name: "Post" }));
+        });
+
+        await waitFor(() => {
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.blogs.latest(),
+            });
+            expect(invalidateSpy).toHaveBeenCalledWith({
+                queryKey: queryKeys.blogs.following(),
+            });
+        });
     });
 });

@@ -6,8 +6,11 @@ import { useArticleCollections, useFollowStatus } from "../hooks/queries";
 import { useFollowUser } from "../hooks/mutations";
 import toast from "react-hot-toast";
 import api from "../common/api";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../common/queryKeys";
 
 const PostMenu = ({ blogId, authorId, authorUsername, postType, onEdit, onSaveToCollection }) => {
+    const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
     const menuRef = useRef(null);
     const navigate = useNavigate();
@@ -67,8 +70,7 @@ const PostMenu = ({ blogId, authorId, authorUsername, postType, onEdit, onSaveTo
         api.post("/delete-blog", { blog_id: blogId })
             .then(() => {
                 toast.success("Post deleted");
-                // Remove from DOM by reloading — simplest approach
-                window.location.reload();
+                queryClient.invalidateQueries({ queryKey: queryKeys.blogs.all() });
             })
             .catch((err) => {
                 toast.error(err?.response?.data?.error || "Failed to delete");
