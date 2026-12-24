@@ -26,7 +26,7 @@ export const profileDataStructure = {
         fullname: "",
         username: "",
         profile_img: "",
-        bio: "" 
+        bio: ""
     },
     account_info: {
         total_posts: 0,
@@ -50,8 +50,8 @@ const ProfilePage = () => {
     const profileQuery = useUserProfile(profileId);
     const profile = profileQuery.data || profileDataStructure;
 
-    let { 
-        personal_info: { fullname, username: profile_username, profile_img, bio }, 
+    let {
+        personal_info: { fullname, username: profile_username, profile_img, bio },
         account_info: { total_posts, total_reads, total_followers, total_following },
         social_links, joinedAt, _id: profileUserId
     } = profile;
@@ -135,7 +135,7 @@ const ProfilePage = () => {
             <NetworkError onRetry={() => profileQuery.refetch()} />
           )
         ) : (
-            profile_username.length ? 
+            profile_username.length ?
                 <section className="h-cover lg:flex flex-row-reverse items-start gap-5 min-[1100px]:gap-12 max-lg:pt-0">
                     <div className="flex flex-col max-lg:items-center gap-5 min-w-[250px] lg:max-w-[350px] w-full lg:pl-8 lg:border-l border-border lg:sticky lg:top-[100px] lg:py-10 ">
                         <div className="flex items-center gap-4 w-full lg:hidden mb-2 mt-4">
@@ -144,7 +144,7 @@ const ProfilePage = () => {
                             </button>
                             <h1 className="font-semibold text-xl">Profile</h1>
                         </div>
-                    
+
                     {/* Avatar with gradient ring */}
                     <div className="relative">
                         <div className="w-32 h-32 rounded-full p-[3px] flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgb(var(--c-brand)), rgb(var(--c-accent)))' }}>
@@ -165,17 +165,23 @@ const ProfilePage = () => {
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="article" className="text-black text-xl" />
                             <p className="text-black font-semibold text-sm">{total_posts.toLocaleString()}</p>
-                            <span className="text-dark-grey text-sm">Articles</span>
+                            <span className="text-dark-grey text-sm">
+                                {total_posts === 1 ? "Article" : "Articles"}
+                            </span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="visibility" className="text-black text-xl" />
                             <span className="font-semibold">{total_reads.toLocaleString()}</span>
-                            <span className="text-dark-grey text-sm">Reads</span>
+                            <span className="text-dark-grey text-sm">
+                                {total_reads === 1 ? "Read" : "Reads"}
+                            </span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="group" className="text-black text-xl" />
                             <span className="font-semibold">{displayFollowers.toLocaleString()}</span>
-                            <span className="text-dark-grey text-sm">Followers</span>
+                            <span className="text-dark-grey text-sm">
+                                {displayFollowers === 1 ? "Follower" : "Followers"}
+                            </span>
                         </div>
                         <div className="flex items-center gap-2 bg-grey rounded-full py-2 px-4">
                             <Icon name="person_add" className="text-black text-xl" />
@@ -338,7 +344,7 @@ const ProfilePage = () => {
                         </>
 
                         <AboutUser bio={bio} social_links={social_links} joinedAt={joinedAt} />
-                        
+
                     </InPageNavigation>
                     </div>
                 </section>
