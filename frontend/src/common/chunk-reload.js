@@ -26,3 +26,26 @@ export const clearChunkReloadFlag = () => {
         // Ignore storage errors.
     }
 };
+
+export const loadChunkWithReload = (importer) =>
+    importer()
+        .then((module) => {
+            clearChunkReloadFlag();
+            return module;
+        })
+        .catch((error) => {
+            reloadOnce();
+            throw error;
+        });
+
+export const registerChunkReloadListener = (reload = reloadPage) => {
+    const handlePreloadError = () => {
+        reloadOnce(reload);
+    };
+
+    window.addEventListener('vite:preloadError', handlePreloadError);
+
+    return () => {
+        window.removeEventListener('vite:preloadError', handlePreloadError);
+    };
+};

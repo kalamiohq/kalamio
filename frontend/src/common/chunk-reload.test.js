@@ -1,7 +1,10 @@
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     reloadOnce,
     clearChunkReloadFlag,
+    loadChunkWithReload,
+    registerChunkReloadListener,
 } from './chunk-reload';
 
 describe('chunk-reload', () => {
@@ -10,6 +13,7 @@ describe('chunk-reload', () => {
     beforeEach(() => {
         sessionStorage.clear();
         reload.mockClear();
+        vi.restoreAllMocks();
     });
 
     it('reloads the page on the first failed chunk load', () => {
@@ -25,7 +29,6 @@ describe('chunk-reload', () => {
 
     it('clears the reload flag after a successful page load', () => {
         reloadOnce(reload);
-
         clearChunkReloadFlag();
 
         expect(reloadOnce(reload)).toBe(true);
@@ -33,42 +36,67 @@ describe('chunk-reload', () => {
     });
 
     it('does not reload if sessionStorage is unavailable', () => {
-        const getItemSpy = vi
-            .spyOn(Storage.prototype, 'getItem')
-            .mockImplementation(() => {
-                throw new Error('Storage unavailable');
-            });
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+            throw new Error('Storage unavailable');
+        });
 
         expect(reloadOnce(reload)).toBe(false);
         expect(reload).not.toHaveBeenCalled();
+    });
 
-        getItemSpy.mockRestore();
+    it('clears the reload flag after a successful lazy chunk import', async () => {
+        const module = { default: 'test-module' };
+
+        await expect(
+            loadChunkWithReload(() => Promise.resolve(module))
+        ).resolves.toBe(module);
+
+        expect(
+            sessionStorage.getItem('kalamio:chunk-reload-attempted')
+        ).toBeNull();
     });
 
     it('keeps the reload flag set when a lazy chunk import fails', async () => {
         const importError = new Error('Failed to load chunk');
 
-        // Simulate the Vite preload error listener.
-        reloadOnce(reload);
+        // Simulate the Vite preload error before the import rejection.
+        const cleanup = registerChunkReloadListener(reload);
+        const event = new Event('vite:preloadError');
 
-        // Simulate the lazyWithReload import chain.
-        const failedImport = Promise.reject(importError)
-            .then((module) => {
-                clearChunkReloadFlag();
-                return module;
-            })
-            .catch((error) => {
-                reloadOnce(reload);
-                throw error;
-            });
+        window.dispatchEvent(event);
+        expect(reload).toHaveBeenCalledTimes(1);
 
-        await expect(failedImport).rejects.toThrow(
-            'Failed to load chunk'
+
+        const failedImport = loadChunkWithReload(
+            () => Promise.reject(importError)
         );
 
-        expect(reload).toHaveBeenCalledTimes(1);
+        await expect(failedImport).rejects.toThrow('Failed to load chunk');
+
         expect(
             sessionStorage.getItem('kalamio:chunk-reload-attempted')
         ).toBe('true');
+
+        cleanup();
+    });
+
+    it('does not reload again after a repeated chunk failure', async () => {
+        const cleanup = registerChunkReloadListener(reload);
+
+        window.dispatchEvent(new Event('vite:preloadError'));
+
+        await expect(
+            loadChunkWithReload(() => Promise.reject(new Error('Chunk failed')))
+        ).rejects.toThrow('Chunk failed');
+
+        await expect(
+            loadChunkWithReload(() => Promise.reject(new Error('Chunk failed again')))
+        ).rejects.toThrow('Chunk failed again');
+
+        expect(
+            sessionStorage.getItem('kalamio:chunk-reload-attempted')
+        ).toBe('true');
+
+        cleanup();
     });
 });
