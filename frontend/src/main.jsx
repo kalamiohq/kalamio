@@ -9,8 +9,7 @@ import {BrowserRouter} from 'react-router'
 import './i18n'
 import { reloadOnce } from './common/chunk-reload';
 
-window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
+window.addEventListener('vite:preloadError', () => {
     reloadOnce();
 });
 

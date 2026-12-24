@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     reloadOnce,
@@ -44,5 +43,32 @@ describe('chunk-reload', () => {
         expect(reload).not.toHaveBeenCalled();
 
         getItemSpy.mockRestore();
+    });
+
+    it('keeps the reload flag set when a lazy chunk import fails', async () => {
+        const importError = new Error('Failed to load chunk');
+
+        // Simulate the Vite preload error listener.
+        reloadOnce(reload);
+
+        // Simulate the lazyWithReload import chain.
+        const failedImport = Promise.reject(importError)
+            .then((module) => {
+                clearChunkReloadFlag();
+                return module;
+            })
+            .catch((error) => {
+                reloadOnce(reload);
+                throw error;
+            });
+
+        await expect(failedImport).rejects.toThrow(
+            'Failed to load chunk'
+        );
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(
+            sessionStorage.getItem('kalamio:chunk-reload-attempted')
+        ).toBe('true');
     });
 });
