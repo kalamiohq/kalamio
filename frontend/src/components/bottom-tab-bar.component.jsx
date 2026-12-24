@@ -12,7 +12,6 @@ import { queryKeys } from "../common/queryKeys";
 const BottomTabBar = () => {
     const queryClient = useQueryClient();
 
-
     const { t } = useTranslation();
 
     const { userAuth: { access_token, profile_img } } = useContext(UserContext);

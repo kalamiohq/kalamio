@@ -24,7 +24,7 @@ export const queryKeys = {
     similar:      (blogId)          => ['blogs', 'similar', blogId],
     search:       (query)           => ['blogs', 'search', query],
     userWritten:  (filters)         => ['blogs', 'user-written', filters],
-    userWrittenAll: () => ['blogs', 'user-written'],
+    userWrittenAll:   ()                => ['blogs', 'user-written'],
     // filters = { draft, query, sort } — object for partial matching
   },
 
@@ -60,7 +60,7 @@ export const queryKeys = {
   collections: {
     all:          ()                => ['collections'],
     user:         (username)        => ['collections', 'user', username],
-    details: () => ['collections', 'detail'],
+    details:      ()                => ['collections', 'detail'],
     detail:       (collectionId)    => ['collections', 'detail', collectionId],
     isSaved:      (blogId)          => ['collections', 'is-saved', blogId],
     forArticle:   (blogId)          => ['collections', 'article', blogId],
@@ -86,7 +86,7 @@ export const queryKeys = {
     all:          ()                => ['publications'],
     user:         (userId)          => ['publications', 'user', userId],
     detail:       (slug)            => ['publications', 'detail', slug],
-    feeds: () => ['publications', 'detail', '', 'feed'],
+    feeds:        ()                => ['publications', 'detail', '', 'feed'],
   },
 
   // ── Analytics ─────────────────────────────────────────────────
