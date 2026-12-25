@@ -1,8 +1,6 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     reloadOnce,
-    clearChunkReloadFlag,
     loadChunkWithReload,
     registerChunkReloadListener,
 } from './chunk-reload';
@@ -27,13 +25,22 @@ describe('chunk-reload', () => {
         expect(reload).toHaveBeenCalledTimes(1);
     });
 
-    it('clears the reload flag after a successful page load', () => {
-        reloadOnce(reload);
-        clearChunkReloadFlag();
+   it('keeps the reload flag after an unrelated successful lazy chunk import', async () => {
+    reloadOnce(reload);
 
-        expect(reloadOnce(reload)).toBe(true);
-        expect(reload).toHaveBeenCalledTimes(2);
-    });
+    const module = { default: 'test-module' };
+
+    await expect(
+        loadChunkWithReload(() => Promise.resolve(module))
+    ).resolves.toBe(module);
+
+    expect(
+        sessionStorage.getItem('kalamio:chunk-reload-attempted')
+    ).toBe('true');
+
+    expect(reloadOnce(reload)).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+});
 
     it('does not reload if sessionStorage is unavailable', () => {
         vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
@@ -44,17 +51,19 @@ describe('chunk-reload', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it('clears the reload flag after a successful lazy chunk import', async () => {
-        const module = { default: 'test-module' };
+   it('does not set the reload flag after a successful lazy chunk import', async () => {
+    const module = { default: 'test-module' };
 
-        await expect(
-            loadChunkWithReload(() => Promise.resolve(module))
-        ).resolves.toBe(module);
+    await expect(
+        loadChunkWithReload(() => Promise.resolve(module))
+    ).resolves.toBe(module);
 
-        expect(
-            sessionStorage.getItem('kalamio:chunk-reload-attempted')
-        ).toBeNull();
-    });
+    expect(
+        sessionStorage.getItem('kalamio:chunk-reload-attempted')
+    ).toBeNull();
+
+    expect(reload).not.toHaveBeenCalled();
+});
 
     it('keeps the reload flag set when a lazy chunk import fails', async () => {
         const importError = new Error('Failed to load chunk');

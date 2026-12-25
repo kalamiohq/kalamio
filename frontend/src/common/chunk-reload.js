@@ -1,5 +1,7 @@
 const CHUNK_RELOAD_KEY = 'kalamio:chunk-reload-attempted';
 
+let reloadPending = false;
+
 export const reloadPage = () => {
     window.location.reload();
 };
@@ -15,28 +17,18 @@ export const reloadOnce = (reload = reloadPage) => {
         return false;
     }
 
+    reloadPending = true;
     reload();
     return true;
 };
 
-export const clearChunkReloadFlag = () => {
-    try {
-        window.sessionStorage.removeItem(CHUNK_RELOAD_KEY);
-    } catch {
-        // Ignore storage errors.
-    }
-};
+export const isReloadPending = () => reloadPending;
 
 export const loadChunkWithReload = (importer) =>
-    importer()
-        .then((module) => {
-            clearChunkReloadFlag();
-            return module;
-        })
-        .catch((error) => {
-            reloadOnce();
-            throw error;
-        });
+    importer().catch((error) => {
+        reloadOnce();
+        throw error;
+    });
 
 export const registerChunkReloadListener = (reload = reloadPage) => {
     const handlePreloadError = () => {

@@ -1,8 +1,8 @@
 import { Route, Routes } from "react-router";
+import { createContext, useEffect, useState, Suspense } from "react";
 import MainLayout from "./components/main-layout.component";
 import ScrollToTop from "./components/scroll-to-top.component";
-import { createContext, useEffect, useState, lazy, Suspense } from "react";
-import { loadChunkWithReload } from "./common/chunk-reload";
+import { lazyWithReload } from "./common/lazy-with-reload";
 import { useQueryClient } from '@tanstack/react-query';
 import { lookInSession } from "./common/session";
 import { applyTheme, getSavedTheme, getSystemTheme, resolveTheme, saveTheme, subscribeToSystemTheme } from "./common/theme";
@@ -14,12 +14,11 @@ import CustomTooltip from "./components/CustomTooltip";
 
 
 // Lazy load all pages — only downloaded when the user navigates to them
-const lazyWithReload = (importer) =>
-    lazy(() => loadChunkWithReload(importer));
 
-const UserAuthForm =lazyWithReload(() => import("./pages/userAuthForm.page"));
-const LandingPage =lazyWithReload(() => import("./pages/landing.page"));
-const Editor =lazyWithReload(() => import("./pages/editor.pages"));
+
+const UserAuthForm = lazyWithReload(() => import("./pages/userAuthForm.page"));
+const LandingPage = lazyWithReload(() => import("./pages/landing.page"));
+const Editor = lazyWithReload(() => import("./pages/editor.pages"));
 const HomePage = lazyWithReload(() => import("./pages/home.page"));
 const ReadsPage = lazyWithReload(() => import("./pages/reads.page"));
 const SearchPage = lazyWithReload(() => import("./pages/search.page"));
