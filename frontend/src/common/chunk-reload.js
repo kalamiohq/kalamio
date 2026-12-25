@@ -23,6 +23,9 @@ export const reloadOnce = (reload = reloadPage) => {
 };
 
 export const isReloadPending = () => reloadPending;
+export const resetReloadPending = () => {
+    reloadPending = false;
+};
 
 export const loadChunkWithReload = (importer) =>
     importer().catch((error) => {

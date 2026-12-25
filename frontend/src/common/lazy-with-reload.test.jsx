@@ -1,5 +1,5 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { Suspense } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
 import {
     afterEach,
     beforeEach,
@@ -23,6 +23,7 @@ describe('lazyWithReload integration', () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -78,6 +79,46 @@ describe('lazyWithReload integration', () => {
             expect(
                 screen.queryByText('Something went wrong')
             ).not.toBeInTheDocument();
+
+            expect(
+                sessionStorage.getItem('kalamio:chunk-reload-attempted')
+            ).toBe('true');
+        } finally {
+            unregister();
+        }
+    });
+
+    it('shows the error screen when the reload does not complete', async () => {
+        vi.useFakeTimers();
+
+        const unregister = registerChunkReloadListener(reload);
+
+        try {
+            const FailedPage = lazyWithReload(() => {
+                window.dispatchEvent(new Event('vite:preloadError'));
+
+                return Promise.reject(new Error('Chunk reload cancelled'));
+            });
+
+            render(
+                <ErrorBoundary>
+                    <Suspense fallback={<div>Loading...</div>}>
+                        <FailedPage />
+                    </Suspense>
+                </ErrorBoundary>
+            );
+
+            expect(screen.getByText('Loading...')).toBeInTheDocument();
+
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(10000);
+            });
+
+            expect(
+                screen.getByText('Something went wrong')
+            ).toBeInTheDocument();
+
+            expect(reload).toHaveBeenCalledTimes(1);
 
             expect(
                 sessionStorage.getItem('kalamio:chunk-reload-attempted')
