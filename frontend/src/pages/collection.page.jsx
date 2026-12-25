@@ -30,12 +30,18 @@ const CollectionPage = () => {
     const articles = data?.articles || [];
     const totalDocs = data?.totalDocs || 0;
 
-    // Sync edit fields when collection data loads
-    if (collection && !editing && editTitle === "" && collection.title) {
+    const handleEdit = () => {
         setEditTitle(collection.title);
         setEditDesc(collection.description || "");
         setEditVisibility(collection.visibility || "private");
-    }
+        setShowVisibilityDropdown(false);
+        setEditing(true);
+    };
+
+    const handleCancelEdit = () => {
+        setShowVisibilityDropdown(false);
+        setEditing(false);
+    };
 
     const handleUpdate = () => {
         api.post("/collection/update", {
@@ -129,7 +135,7 @@ const CollectionPage = () => {
                             </div>
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button className="btn-dark" onClick={handleUpdate}>Save</button>
-                                <button className="btn-light" onClick={() => setEditing(false)}>Cancel</button>
+                                <button className="btn-light" onClick={handleCancelEdit}>Cancel</button>
                             </div>
                         </div>
                     </div>
@@ -155,7 +161,7 @@ const CollectionPage = () => {
                             </span>
                         </div>
                         {collection.is_owner && !collection.is_default && (
-                            <button className="collection-detail__edit-btn" onClick={() => setEditing(true)}>
+                            <button className="collection-detail__edit-btn" onClick={handleEdit}>
                                 <Icon name="edit" className="text-sm" /> Edit
                             </button>
                         )}
