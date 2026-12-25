@@ -6,8 +6,11 @@ import Icon from "./Icon";
 import Avatar from "./Avatar";
 import TextPostComposer from "./text-post-composer.component";
 import { useUnreadMessages } from "../hooks/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../common/queryKeys";
 
 const BottomTabBar = () => {
+    const queryClient = useQueryClient();
 
     const { t } = useTranslation();
 
@@ -171,7 +174,10 @@ const BottomTabBar = () => {
             isOpen={showComposer}
             onClose={() => setShowComposer(false)}
             onPosted={() => {
-                window.location.reload();
+                queryClient.invalidateQueries({ queryKey: queryKeys.blogs.latest() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.blogs.following() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.blogs.userWrittenAll() });
+                queryClient.invalidateQueries({ queryKey: queryKeys.publications.feeds() });
             }}
         />
         </>

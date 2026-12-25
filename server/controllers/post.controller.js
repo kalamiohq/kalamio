@@ -504,7 +504,7 @@ export const deletePost = (req, res) => {
             updateQuery.$inc = { "account_info.total_posts": -1 };
         }
 
-        User.findOneAndUpdate({ _id: user_id }, updateQuery)
+        await User.findOneAndUpdate({ _id: user_id }, updateQuery)
             .catch(err => req.log?.error({ err }, 'user update error'));
 
         return res.status(200).json({ status: "done" });
