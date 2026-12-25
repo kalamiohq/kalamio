@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import toast from 'react-hot-toast';
 import { getExtensions } from './extensions';
+import { insertUploadedImage } from './utils/insertUploadedImage';
 import EditorToolbar from './EditorToolbar';
 import BubbleMenuComponent from './BubbleMenuComponent';
 import EmbedInsertModal from './EmbedInsertModal';
@@ -39,11 +40,10 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     try {
       const { url, width, height } = await uploadImageWithMeta(file);
       if (url) {
-        const chain = ed.chain().focus();
-        if (typeof pos === 'number') chain.setTextSelection(pos);
-        chain.setImage({ src: url, width, height }).run();
+        insertUploadedImage(ed, { src: url, width, height }, pos);
         toast.success('Image uploaded', { id: loadingToast });
-      } else {
+      }
+      else {
         toast.error('Upload failed. Please try again.', { id: loadingToast });
       }
     } catch {

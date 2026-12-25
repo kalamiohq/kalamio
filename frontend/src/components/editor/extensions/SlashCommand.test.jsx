@@ -36,8 +36,10 @@ describe('slash menu', () => {
     });
   });
 
-  afterEach(() => {
-    editor?.destroy();
+  afterEach(async () => {
+    await act(async () => {
+      editor?.destroy();
+    });
   });
 
   it.each([
@@ -162,5 +164,127 @@ describe('slash menu', () => {
     expect(
       document.querySelector('.slash-popup')
     ).toBeNull();
+  });
+    it.each([
+    ['Bulleted list', 'bulletList', 'toggleBulletList'],
+    ['Numbered list', 'orderedList', 'toggleOrderedList'],
+    ['Quote', 'blockquote', 'toggleBlockquote'],
+  ])(
+    'preserves an existing %s when selected again',
+    async (label, type, command) => {
+      editor.commands[command]();
+
+      expect(editor.isActive(type)).toBe(true);
+
+      await insert('/' + label.toLowerCase());
+
+      await screen.findByRole('option', {
+        name: label,
+      });
+
+      await press('Enter');
+
+      expect(editor.isActive(type)).toBe(true);
+      expect(editor.state.doc.firstChild.type.name).toBe(type);
+      expect(editor.state.doc.textContent).toBe('');
+      expect(screen.queryByRole('listbox')).toBeNull();
+    }
+  );
+    it('connects the editor to the active slash menu option', async () => {
+    await insert('/');
+
+    const listbox = await screen.findByRole('listbox');
+
+    const heading = await screen.findByRole('option', {
+      name: 'Heading',
+    });
+
+    expect(listbox.id).toBeTruthy();
+    expect(heading.id).toBeTruthy();
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-controls',
+      listbox.id
+    );
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-activedescendant',
+      heading.id
+    );
+
+    await press('ArrowDown');
+
+    const subheading = await screen.findByRole('option', {
+      name: 'Subheading',
+      selected: true,
+    });
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-activedescendant',
+      subheading.id
+    );
+
+    await press('ArrowUp');
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-activedescendant',
+      heading.id
+    );
+  });
+
+  it('preserves option IDs when filtering the slash menu', async () => {
+    await insert('/');
+
+    const table = await screen.findByRole('option', {
+      name: 'Table',
+    });
+
+    const tableId = table.id;
+
+    expect(tableId).toBeTruthy();
+
+    await insert('tab');
+
+    const filteredTable = await screen.findByRole('option', {
+      name: 'Table',
+      selected: true,
+    });
+
+    expect(filteredTable.id).toBe(tableId);
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-activedescendant',
+      tableId
+    );
+
+    await insert('xyz');
+
+    await screen.findByText('No matching blocks');
+
+    expect(editor.view.dom).not.toHaveAttribute(
+      'aria-activedescendant'
+    );
+  });
+
+  it('clears accessibility attributes when the menu closes', async () => {
+    await insert('/');
+
+    await screen.findByRole('listbox');
+
+    expect(editor.view.dom).toHaveAttribute('aria-controls');
+
+    expect(editor.view.dom).toHaveAttribute(
+      'aria-activedescendant'
+    );
+
+    await press('Escape');
+
+    expect(editor.view.dom).not.toHaveAttribute('aria-controls');
+
+    expect(editor.view.dom).not.toHaveAttribute(
+      'aria-activedescendant'
+    );
+
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 });

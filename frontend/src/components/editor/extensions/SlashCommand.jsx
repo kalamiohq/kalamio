@@ -30,16 +30,19 @@ function blockItems({ openImage, openEmbed }) {
     {
       label: 'Bulleted list',
       icon: List,
+      activeType: 'bulletList',
       run: chain => chain.toggleBulletList(),
     },
     {
       label: 'Numbered list',
       icon: ListOrdered,
+      activeType: 'orderedList',
       run: chain => chain.toggleOrderedList(),
     },
     {
       label: 'Quote',
       icon: Quote,
+      activeType: 'blockquote',
       run: chain => chain.toggleBlockquote(),
     },
     {
@@ -74,14 +77,31 @@ function blockItems({ openImage, openEmbed }) {
     },
   ];
 }
+let nextSlashMenuId = 0;
 
 function renderMenu() {
-  let root, unmount, props;
+  let root, unmount, props, editorElement;
   let selected = 0;
 
+  const listboxId = `slash-menu-${++nextSlashMenuId}`;
+
+  const optionId = item =>
+    `${listboxId}-${item.label.toLowerCase().replace(/\s+/g, '-')}`;
+
   function draw() {
+    const activeItem = props.items[selected];
+
+    if (activeItem) {
+      editorElement.setAttribute(
+        'aria-activedescendant',
+        optionId(activeItem)
+      );
+    } else {
+      editorElement.removeAttribute('aria-activedescendant');
+    }
     root.render(
       <div
+        id={listboxId}
         className="slash-menu"
         role="listbox"
         aria-label="Insert block"
@@ -94,6 +114,7 @@ function renderMenu() {
               type="button"
               role="option"
               key={item.label}
+              id={optionId(item)}
               tabIndex={-1}
               aria-selected={selected === index}
               ref={node => {
@@ -130,6 +151,10 @@ function renderMenu() {
       const container = document.createElement('div');
 
       container.className = 'slash-popup';
+
+      editorElement = next.editor.view.dom;
+
+      editorElement.setAttribute('aria-controls', listboxId);
 
       root = createRoot(container);
       unmount = next.mount(container);
@@ -168,6 +193,9 @@ function renderMenu() {
     },
 
     onExit() {
+      editorElement?.removeAttribute('aria-controls');
+      editorElement?.removeAttribute('aria-activedescendant');
+
       unmount?.();
 
       // The editor can be destroyed during a React commit.
@@ -176,6 +204,7 @@ function renderMenu() {
       queueMicrotask(() => previous?.unmount());
 
       props = null;
+      editorElement = null;
     },
   };
 }
@@ -220,12 +249,18 @@ const SlashCommand = Extension.create({
           ),
 
         command: ({ editor, range, props: item }) => {
+          const alreadyActive =
+            item.activeType && editor.isActive(item.activeType);
+
           const chain = editor
             .chain()
             .focus()
             .deleteRange(range);
 
-          if (item.run) item.run(chain);
+          // Keep an existing matching block instead of toggling it off.
+          if (item.run && !alreadyActive) {
+            item.run(chain);
+          }
 
           chain.run();
 
