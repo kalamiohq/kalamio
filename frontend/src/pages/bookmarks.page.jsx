@@ -70,16 +70,20 @@ const SavedPage = () => {
     const createCollection = useCreateCollection(username);
     const deleteCollection = useDeleteCollection(username);
 
+    const resetCreateForm = () => {
+        setNewTitle("");
+        setNewVisibility("private");
+        setShowVisibilityDropdown(false);
+        setCreating(false);
+    };
+
     const handleCreate = () => {
         if (!newTitle.trim()) return;
 
         createCollection.mutate(
             { title: newTitle.trim(), visibility: newVisibility },
             {
-                onSuccess: () => {
-                    setNewTitle("");
-                    setCreating(false);
-                }
+                onSuccess: resetCreateForm
             }
         );
     };
@@ -92,7 +96,7 @@ const SavedPage = () => {
         <AnimationWrapper className="px-4 py-4 md:px-8 lg:pt-5 max-w-[900px] mx-auto w-full">
             <div className="saved-page__header">
                 <h1 className="max-md:hidden">Saved</h1>
-                <button className="btn-dark btn-sm" onClick={() => setCreating(!creating)}>
+                <button className="btn-dark btn-sm" onClick={() => creating ? resetCreateForm() : setCreating(true)}>
                     <Icon name="add" className="text-lg" />
                     New Collection
                 </button>
@@ -150,7 +154,7 @@ const SavedPage = () => {
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>
                             <button className="btn-dark btn-sm" onClick={handleCreate} disabled={!newTitle.trim() || createCollection.isPending}>Create</button>
-                            <button className="btn-light btn-sm" onClick={() => setCreating(false)}>Cancel</button>
+                            <button className="btn-light btn-sm" onClick={resetCreateForm}>Cancel</button>
                         </div>
                     </div>
                 </div>
