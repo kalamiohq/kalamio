@@ -1,7 +1,8 @@
 import { Route, Routes } from "react-router";
+import { createContext, useEffect, useState, Suspense } from "react";
 import MainLayout from "./components/main-layout.component";
 import ScrollToTop from "./components/scroll-to-top.component";
-import { createContext, useEffect, useState, lazy, Suspense } from "react";
+import { lazyWithReload } from "./common/lazy-with-reload";
 import { useQueryClient } from '@tanstack/react-query';
 import { lookInSession } from "./common/session";
 import { applyTheme, getSavedTheme, getSystemTheme, resolveTheme, saveTheme, subscribeToSystemTheme } from "./common/theme";
@@ -13,42 +14,43 @@ import CustomTooltip from "./components/CustomTooltip";
 
 
 // Lazy load all pages — only downloaded when the user navigates to them
-const UserAuthForm = lazy(() => import("./pages/userAuthForm.page"));
-const LandingPage = lazy(() => import("./pages/landing.page"));
-const Editor = lazy(() => import("./pages/editor.pages"));
-const HomePage = lazy(() => import("./pages/home.page"));
-const ReadsPage = lazy(() => import("./pages/reads.page"));
-const SearchPage = lazy(() => import("./pages/search.page"));
-const PageNotFound = lazy(() => import("./pages/404.page"));
-const ProfilePage = lazy(() => import("./pages/profile.page"));
-const BlogPage = lazy(() => import("./pages/blog.page"));
-const ChangePassword = lazy(() => import("./pages/change-password.page"));
-const EditProfile = lazy(() => import("./pages/edit-profile.page"));
-const Notifications = lazy(() => import("./pages/notifications.page"));
-const ManageBlogs = lazy(() => import("./pages/manage-blogs.page"));
 
-const PublicationPage = lazy(() => import("./pages/publication.page"));
-const CreatePublicationPage = lazy(() => import("./pages/create-publication.page"));
-const EditPublicationPage = lazy(() => import("./pages/edit-publication.page"));
-const ManagePublicationsPage = lazy(() => import("./pages/manage-publications.page"));
-const BookmarksPage = lazy(() => import("./pages/bookmarks.page"));
-const DraftsPage = lazy(() => import("./pages/drafts.page"));
-const YouPage = lazy(() => import("./pages/you.page"));
-const NotificationPreferences = lazy(() => import("./pages/notification-preferences.page"));
-const AnalyticsPage = lazy(() => import("./pages/analytics.page"));
-const BlockedUsersPage = lazy(() => import("./pages/blocked-users.page"));
-const AccountManagementPage = lazy(() => import("./pages/account-management.page"));
-const PrivacySettingsPage = lazy(() => import("./pages/privacy-settings.page"));
-const LanguageSettingsPage = lazy(() => import("./pages/language-settings.page"));
-const MessagesPage = lazy(() => import("./pages/messages.page"));
-const AuthCallback = lazy(() => import("./pages/auth-callback.page"));
-const VerifyOtp = lazy(() => import("./pages/verify-otp.page"));
-const ForgotPassword = lazy(() => import("./pages/forgot-password.page"));
-const ResetPassword = lazy(() => import("./pages/reset-password.page"));
-const SubscriptionsPage = lazy(() => import("./pages/subscriptions.page"));
-const CommentThreadPage = lazy(() => import("./pages/comment-thread.page"));
-const CollectionPage = lazy(() => import("./pages/collection.page"));
 
+const UserAuthForm = lazyWithReload(() => import("./pages/userAuthForm.page"));
+const LandingPage = lazyWithReload(() => import("./pages/landing.page"));
+const Editor = lazyWithReload(() => import("./pages/editor.pages"));
+const HomePage = lazyWithReload(() => import("./pages/home.page"));
+const ReadsPage = lazyWithReload(() => import("./pages/reads.page"));
+const SearchPage = lazyWithReload(() => import("./pages/search.page"));
+const PageNotFound = lazyWithReload(() => import("./pages/404.page"));
+const ProfilePage = lazyWithReload(() => import("./pages/profile.page"));
+const BlogPage = lazyWithReload(() => import("./pages/blog.page"));
+const ChangePassword = lazyWithReload(() => import("./pages/change-password.page"));
+const EditProfile = lazyWithReload(() => import("./pages/edit-profile.page"));
+const Notifications = lazyWithReload(() => import("./pages/notifications.page"));
+const ManageBlogs = lazyWithReload(() => import("./pages/manage-blogs.page"));
+
+const PublicationPage = lazyWithReload(() => import("./pages/publication.page"));
+const CreatePublicationPage = lazyWithReload(() => import("./pages/create-publication.page"));
+const EditPublicationPage = lazyWithReload(() => import("./pages/edit-publication.page"));
+const ManagePublicationsPage = lazyWithReload(() => import("./pages/manage-publications.page"));
+const BookmarksPage = lazyWithReload(() => import("./pages/bookmarks.page"));
+const DraftsPage = lazyWithReload(() => import("./pages/drafts.page"));
+const YouPage = lazyWithReload(() => import("./pages/you.page"));
+const NotificationPreferences = lazyWithReload(() => import("./pages/notification-preferences.page"));
+const AnalyticsPage = lazyWithReload(() => import("./pages/analytics.page"));
+const BlockedUsersPage = lazyWithReload(() => import("./pages/blocked-users.page"));
+const AccountManagementPage = lazyWithReload(() => import("./pages/account-management.page"));
+const PrivacySettingsPage = lazyWithReload(() => import("./pages/privacy-settings.page"));
+const LanguageSettingsPage = lazyWithReload(() => import("./pages/language-settings.page"));
+const MessagesPage = lazyWithReload(() => import("./pages/messages.page"));
+const AuthCallback = lazyWithReload(() => import("./pages/auth-callback.page"));
+const VerifyOtp = lazyWithReload(() => import("./pages/verify-otp.page"));
+const ForgotPassword = lazyWithReload(() => import("./pages/forgot-password.page"));
+const ResetPassword = lazyWithReload(() => import("./pages/reset-password.page"));
+const SubscriptionsPage = lazyWithReload(() => import("./pages/subscriptions.page"));
+const CommentThreadPage = lazyWithReload(() => import("./pages/comment-thread.page"));
+const CollectionPage = lazyWithReload(() => import("./pages/collection.page"));
 export const UserContext = createContext({});
 export const ThemeContext = createContext({});
 

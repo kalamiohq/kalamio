@@ -7,6 +7,8 @@ import ErrorBoundary from './components/error-boundary.component.jsx'
 import './index.css'
 import {BrowserRouter} from 'react-router'
 import './i18n'
+import { registerChunkReloadListener } from './common/chunk-reload';
+registerChunkReloadListener();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
