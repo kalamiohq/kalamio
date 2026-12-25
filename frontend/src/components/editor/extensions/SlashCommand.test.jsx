@@ -1,0 +1,166 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import { act, fireEvent, screen } from '@testing-library/react';
+import { Editor } from '@tiptap/core';
+import getExtensions from './index';
+
+describe('slash menu', () => {
+  let editor, actions;
+
+  const insert = text => act(async () => {
+    editor.commands.insertContent(text);
+  });
+
+  const press = key => act(async () => {
+    fireEvent.keyDown(editor.view.dom, { key });
+  });
+
+  beforeEach(() => {
+    actions = {
+      openImage: vi.fn(),
+      openEmbed: vi.fn(),
+    };
+
+    editor = new Editor({
+      extensions: getExtensions({
+        mentionSuggestion: {},
+        slashCommand: actions,
+      }),
+    });
+  });
+
+  afterEach(() => {
+    editor?.destroy();
+  });
+
+  it.each([
+    ['Heading', 'heading', 1],
+    ['Subheading', 'heading', 2],
+    ['Bulleted list', 'bulletList'],
+    ['Numbered list', 'orderedList'],
+    ['Quote', 'blockquote'],
+    ['Code block', 'codeBlock'],
+    ['Divider', 'horizontalRule'],
+    ['Table', 'table'],
+  ])('replaces the query with %s', async (label, type, level) => {
+    await insert('/' + label.toLowerCase());
+
+    const option = await screen.findByRole('option', {
+      name: label,
+    });
+
+    await act(async () => {
+      fireEvent.click(option);
+    });
+
+    const block = editor.state.doc.firstChild;
+
+    expect(block.type.name).toBe(type);
+
+    if (level) {
+      expect(block.attrs.level).toBe(level);
+    }
+
+    if (type === 'table') {
+      expect(block.childCount).toBe(3);
+      expect(block.firstChild.childCount).toBe(3);
+
+      expect(
+        block.firstChild.firstChild.type.name
+      ).toBe('tableHeader');
+    }
+
+    expect(editor.state.doc.textContent).toBe('');
+  });
+
+  it.each(['Image', 'Embed'])(
+    'opens the existing %s flow',
+    async label => {
+      await insert('/' + label);
+
+      await screen.findByRole('option', {
+        name: label,
+      });
+
+      await press('Enter');
+
+      expect(
+        actions['open' + label]
+      ).toHaveBeenCalledOnce();
+
+      expect(editor.getText()).toBe('');
+    }
+  );
+
+    it('filters and navigates using arrow keys', async () => {
+    await insert('/');
+
+    expect(
+      await screen.findAllByRole('option')
+    ).toHaveLength(10);
+
+    await insert('LiSt');
+
+    await screen.findByRole('option', {
+      name: 'Bulleted list',
+      selected: true,
+    });
+
+    await press('ArrowUp');
+
+    await screen.findByRole('option', {
+      name: 'Numbered list',
+      selected: true,
+    });
+
+    await press('ArrowDown');
+    await press('Enter');
+
+    expect(
+      editor.state.doc.firstChild.type.name
+    ).toBe('bulletList');
+  });
+
+  it('dismisses with Escape and keeps typed text', async () => {
+    await insert('/div');
+
+    await screen.findByRole('option', {
+      name: 'Divider',
+    });
+
+    await press('Escape');
+
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(editor.getText()).toBe('/div');
+  });
+
+  it('ignores inline slashes, existing suffixes and code blocks', () => {
+    editor.commands.insertContent('and/or');
+
+    expect(
+      document.querySelector('.slash-popup')
+    ).toBeNull();
+
+    editor.commands.setTextSelection(1);
+    editor.commands.insertContent('/');
+
+    expect(
+      document.querySelector('.slash-popup')
+    ).toBeNull();
+
+    editor.commands.clearContent();
+    editor.commands.setCodeBlock();
+    editor.commands.insertContent('/');
+
+    expect(
+      document.querySelector('.slash-popup')
+    ).toBeNull();
+  });
+});

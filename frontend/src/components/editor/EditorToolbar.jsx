@@ -8,8 +8,7 @@ import { uploadFileRaw } from '../../common/aws';
 import SaveStatus from './SaveStatus';
 import EditorStats from './EditorStats';
 
-const EditorToolbar = ({ editor, onEmbedClick, onLinkClick, onKeyboardShortcutsClick,saveStatus, savedAt, onImagePicked }) => {
-  const imageInputRef = useRef(null);
+const EditorToolbar = ({ editor, onEmbedClick, onLinkClick, onKeyboardShortcutsClick, saveStatus, savedAt, imageInputRef, onImagePicked }) => {
   const fileInputRef = useRef(null);
 
   // Horizontal-scroll affordance: the toolbar's scrollbar is hidden, so users can't tell more tools are
