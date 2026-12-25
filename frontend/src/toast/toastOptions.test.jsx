@@ -31,14 +31,14 @@ describe('theme-aware toast options', () => {
         render(<Toaster position="top-center" toastOptions={toastOptions} />);
 
         act(() => {
-            toast('Theme-aware toast');
+            toast.success('Theme-aware toast');
         });
 
         const message = await screen.findByText('Theme-aware toast');
         const status = message.closest('[role="status"]');
         const toastElement = status.parentElement || status;
         const expectedStyles = [
-            'background: rgb(var(--c-white))',
+            'background: rgb(var(--c-surface))',
             'color: rgb(var(--c-black))',
             'border: 1px solid rgb(var(--c-border))',
             'box-shadow: var(--shadow-lg)',
