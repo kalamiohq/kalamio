@@ -61,11 +61,24 @@ const App = () => {
     const resolvedTheme = theme === "system" ? systemTheme : resolveTheme(theme);
 
     const setTheme = (nextTheme) => {
-        const mode = saveTheme(nextTheme);
-        if (mode === "system") {
-            setSystemTheme(getSystemTheme());
+        const updateTheme = () => {
+            const mode = saveTheme(nextTheme);
+            if (mode === "system") {
+                setSystemTheme(getSystemTheme());
+            }
+            setThemeState(mode);
+        };
+        const prefersReducedMotion =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (
+            typeof document.startViewTransition === "function" &&
+            !prefersReducedMotion
+        ) {
+            document.startViewTransition(updateTheme);
+        } else {
+            updateTheme();
         }
-        setThemeState(mode);
     };
 
     useEffect(() => {

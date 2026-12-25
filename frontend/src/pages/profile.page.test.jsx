@@ -96,3 +96,34 @@ describe("profile page RSS feed", () => {
     expect(rssLink()).toBeNull();
   });
 });
+
+describe("profile statistics labels", () => {
+  beforeEach(() => {
+    useUserProfile.mockReset();
+    useUserBlogs.mockReset();
+  });
+  it.each([
+    [0, "Articles", "Reads", "Followers"],
+    [1, "Article", "Read", "Follower"],
+    [2, "Articles", "Reads", "Followers"],
+  ])("uses correct labels for a count of %i", async (count, articles, reads, followers) => {
+    const profile = {
+      ...publicProfile,
+      account_info: {
+        ...publicProfile.account_info,
+        total_posts: count,
+        total_reads: count,
+        total_followers: count,
+      },
+    };
+    renderProfile(profile);
+
+    await waitFor(() => {
+      expect(screen.getByText("@ada")).toBeInTheDocument();
+    });
+    expect(screen.getByText(articles)).toBeInTheDocument();
+    expect(screen.getByText(reads)).toBeInTheDocument();
+    expect(screen.getByText(followers)).toBeInTheDocument();
+    expect(screen.getByText("Following")).toBeInTheDocument();
+  });
+});

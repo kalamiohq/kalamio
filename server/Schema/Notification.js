@@ -11,6 +11,11 @@ const notificationSchema = mongoose.Schema({
         required: false,
         ref: 'blogs'
     },
+    publication: {
+        type: Schema.Types.ObjectId,
+        required: false,
+        ref: 'publications'
+    },
     notification_for: {
         type: Schema.Types.ObjectId,
         required: true,
