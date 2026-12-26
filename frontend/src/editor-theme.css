@@ -949,6 +949,58 @@
   font-size: 0.8rem;
 }
 
+/* ── Slash Command Menu ─────────────────────────────────────── */
+
+.slash-popup {
+  z-index: 100;
+}
+
+.slash-menu {
+  width: min(248px, calc(100vw - 24px));
+  max-height: min(360px, 44vh);
+  max-height: min(360px, 44dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-black));
+  border: 1px solid rgb(var(--c-border));
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+}
+
+.slash-menu button,
+.slash-menu p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.slash-menu button {
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.slash-menu button:hover,
+.slash-menu button[aria-selected="true"] {
+  background: rgb(var(--c-grey));
+}
+
+.slash-menu button[aria-selected="true"] svg {
+  color: rgb(var(--c-kalamio-text));
+}
+
+.slash-menu p {
+  justify-content: center;
+  color: rgb(var(--c-dark-grey));
+  font-size: 0.8rem;
+}
+
 /* ── Embed Insert Modal ─────────────────────────────────────── */
 .embed-modal-backdrop {
   position: fixed;

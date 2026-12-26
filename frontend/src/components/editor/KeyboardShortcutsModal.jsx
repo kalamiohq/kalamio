@@ -15,6 +15,7 @@ const SHORTCUT_GROUPS = [
     {
         title: 'Blocks',
         shortcuts: [
+            { keys: ['/'], label: 'Insert block on an empty line' },
             { keys: ['Mod', 'Alt', '1'], label: 'Heading 1' },
             { keys: ['Mod', 'Alt', '2'], label: 'Heading 2' },
             { keys: ['Mod', 'Alt', '3'], label: 'Heading 3' },
