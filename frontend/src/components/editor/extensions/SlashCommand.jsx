@@ -78,7 +78,26 @@ function blockItems({ openImage, openEmbed }) {
   ];
 }
 let nextSlashMenuId = 0;
+function isBlockActive(editor, activeType) {
+  if (!activeType) return false;
 
+  if (activeType !== 'bulletList' && activeType !== 'orderedList') {
+    return editor.isActive(activeType);
+  }
+
+  // Only compare the nearest enclosing list.
+  const { $from } = editor.state.selection;
+
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const nodeType = $from.node(depth).type.name;
+
+    if (nodeType === 'bulletList' || nodeType === 'orderedList') {
+      return nodeType === activeType;
+    }
+  }
+
+  return false;
+}
 function renderMenu() {
   let root, unmount, props, editorElement;
   let selected = 0;
@@ -250,8 +269,7 @@ const SlashCommand = Extension.create({
 
         items: ({ query }) => getMatchingBlocks(query),
         command: ({ editor, range, props: item }) => {
-          const alreadyActive =
-            item.activeType && editor.isActive(item.activeType);
+          const alreadyActive = isBlockActive(editor, item.activeType);
 
           const chain = editor
             .chain()

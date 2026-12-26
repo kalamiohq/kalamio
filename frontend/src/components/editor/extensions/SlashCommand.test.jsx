@@ -190,7 +190,42 @@ describe('slash menu', () => {
       expect(screen.queryByRole('listbox')).toBeNull();
     }
   );
-    it('connects the editor to the active slash menu option', async () => {
+
+  it.each([
+    ['ol', 'ul', 'Numbered list', 'orderedList', 'orderedList'],
+    ['ul', 'ol', 'Bulleted list', 'bulletList', 'bulletList'],
+    ['ol', 'ul', 'Bulleted list', 'orderedList', 'bulletList'],
+    ['ul', 'ol', 'Numbered list', 'bulletList', 'orderedList'],
+  ])(
+    'handles <%s> containing <%s> when selecting %s',
+    async (outer, inner, label, expectedOuter, expectedInner) => {
+      await act(async () => {
+        editor.commands.setContent(
+          `<${outer}><li><p>Parent</p><${inner}><li><p></p></li></${inner}></li></${outer}>`
+        );
+
+        editor.commands.focus('end');
+      });
+
+      await insert('/' + label.toLowerCase());
+
+      await screen.findByRole('option', {
+        name: label,
+      });
+
+      await press('Enter');
+
+      const outerList = editor.state.doc.firstChild;
+      const innerList = outerList.firstChild.lastChild;
+
+      expect(outerList.type.name).toBe(expectedOuter);
+      expect(innerList.type.name).toBe(expectedInner);
+      expect(editor.state.doc.textContent).toBe('Parent');
+      expect(screen.queryByRole('listbox')).toBeNull();
+    }
+  );
+
+  it('connects the editor to the active slash menu option', async () => {
     await insert('/');
 
     const listbox = await screen.findByRole('listbox');
@@ -263,7 +298,7 @@ describe('slash menu', () => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
 
-expect(editor.view.dom).not.toHaveAttribute('aria-controls');
+    expect(editor.view.dom).not.toHaveAttribute('aria-controls');
 
     expect(editor.view.dom).not.toHaveAttribute(
       'aria-activedescendant'
