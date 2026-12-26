@@ -88,57 +88,51 @@ function renderMenu() {
   const optionId = item =>
     `${listboxId}-${item.label.toLowerCase().replace(/\s+/g, '-')}`;
 
-  function draw() {
-    const activeItem = props.items[selected];
-
-    if (activeItem) {
-      editorElement.setAttribute(
-        'aria-activedescendant',
-        optionId(activeItem)
-      );
-    } else {
-      editorElement.removeAttribute('aria-activedescendant');
-    }
-    root.render(
-      <div
-        id={listboxId}
-        className="slash-menu"
-        role="listbox"
-        aria-label="Insert block"
-      >
-        {props.items.map((item, index) => {
-          const Icon = item.icon;
-
-          return (
-            <button
-              type="button"
-              role="option"
-              key={item.label}
-              id={optionId(item)}
-              tabIndex={-1}
-              aria-selected={selected === index}
-              ref={node => {
-                if (node && selected === index) {
-                  node.scrollIntoView?.({
-                    block: 'nearest',
-                  });
-                }
-              }}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => props.command(item)}
-            >
-              <Icon size={18} aria-hidden="true" />
-              {item.label}
-            </button>
-          );
-        })}
-
-        {!props.items.length && (
-          <p role="status">No matching blocks</p>
-        )}
-      </div>
+function draw() {
+  const activeItem = props.items[selected];
+  if (activeItem) {
+    editorElement.setAttribute(
+      'aria-activedescendant',
+      optionId(activeItem)
     );
+  } else {
+    editorElement.removeAttribute('aria-activedescendant');
   }
+  root.render(
+    <div
+      id={listboxId}
+      className="slash-menu"
+      role="listbox"
+      aria-label="Insert block"
+    >
+      {props.items.map((item, index) => {
+        const Icon = item.icon;
+        return (
+          <button
+            type="button"
+            role="option"
+            key={item.label}
+            id={optionId(item)}
+            tabIndex={-1}
+            aria-selected={selected === index}
+            ref={node => {
+              if (node && selected === index) {
+                node.scrollIntoView?.({
+                  block: 'nearest',
+                });
+              }
+            }}
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => props.command(item)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
   function update(next) {
     props = next;
@@ -214,8 +208,16 @@ const SlashCommand = Extension.create({
 
   priority: 110,
 
-  addProseMirrorPlugins() {
+    addProseMirrorPlugins() {
     const blocks = blockItems(this.options);
+
+    const getMatchingBlocks = query => {
+      const normalizedQuery = query.toLowerCase();
+
+      return blocks.filter(item =>
+        item.label.toLowerCase().includes(normalizedQuery)
+      );
+    };
 
     return [
       Suggestion({
@@ -232,22 +234,21 @@ const SlashCommand = Extension.create({
         allow: ({ state, range }) => {
           const { $from, empty } = state.selection;
 
-          // Require the entire paragraph to contain only the slash query.
-          return (
-            empty &&
-            $from.parent.type.name === 'paragraph' &&
-            range.from === $from.start() &&
-            range.to === $from.end()
-          );
+          if (
+            !empty ||
+            $from.parent.type.name !== 'paragraph' ||
+            range.from !== $from.start() ||
+            range.to !== $from.end()
+          ) {
+            return false;
+          }
+
+          const query = state.doc.textBetween(range.from + 1, range.to);
+
+          return getMatchingBlocks(query).length > 0;
         },
 
-        items: ({ query }) =>
-          blocks.filter(item =>
-            item.label
-              .toLowerCase()
-              .includes(query.toLowerCase())
-          ),
-
+        items: ({ query }) => getMatchingBlocks(query),
         command: ({ editor, range, props: item }) => {
           const alreadyActive =
             item.activeType && editor.isActive(item.activeType);

@@ -7,7 +7,7 @@ import {
   vi,
 } from 'vitest';
 
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import getExtensions from './index';
 
@@ -259,7 +259,11 @@ describe('slash menu', () => {
 
     await insert('xyz');
 
-    await screen.findByText('No matching blocks');
+    await waitFor(() => {
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+expect(editor.view.dom).not.toHaveAttribute('aria-controls');
 
     expect(editor.view.dom).not.toHaveAttribute(
       'aria-activedescendant'

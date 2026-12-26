@@ -195,7 +195,7 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
 
   return (
     <div className="tiptap-editor-wrapper notranslate" translate="no">
-        <EditorToolbar
+      <EditorToolbar
         editor={editor}
         onEmbedClick={handleOpenEmbed}
         onLinkClick={handleOpenLink}
