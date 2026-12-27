@@ -27,11 +27,11 @@ describe('lazyWithReload integration', () => {
         vi.restoreAllMocks();
     });
 
-    it('shows the error screen when a reload was already attempted in a previous page load', async () => {
-        sessionStorage.setItem(
-            'kalamio:chunk-reload-attempted',
-            'true'
-        );
+   it('shows the error screen when a reload was already attempted in a previous page load', async () => {
+    sessionStorage.setItem(
+        'kalamio:chunk-reload-attempted',
+        String(Date.now())
+    );
 
         const FailedPage = lazyWithReload(() =>
             Promise.reject(new Error('Chunk failed again'))
