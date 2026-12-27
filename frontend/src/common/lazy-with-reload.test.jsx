@@ -52,15 +52,18 @@ describe('lazyWithReload integration', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it('keeps the page loading while the first reload is pending', async () => {
-        const unregister = registerChunkReloadListener(reload);
+  it('keeps the page loading while the first reload is pending', async () => {
+    const reloadTimestamp = 1800000000000;
+    vi.spyOn(Date, 'now').mockReturnValue(reloadTimestamp);
 
-        try {
-            const FailedPage = lazyWithReload(() => {
-                window.dispatchEvent(new Event('vite:preloadError'));
+    const unregister = registerChunkReloadListener(reload);
 
-                return Promise.reject(new Error('First chunk failure'));
-            });
+    try {
+        const FailedPage = lazyWithReload(() => {
+            window.dispatchEvent(new Event('vite:preloadError'));
+
+            return Promise.reject(new Error('First chunk failure'));
+        });
 
             render(
                 <ErrorBoundary>
@@ -82,7 +85,7 @@ describe('lazyWithReload integration', () => {
 
             expect(
                 sessionStorage.getItem('kalamio:chunk-reload-attempted')
-            ).toBe('true');
+           ).toBe(String(reloadTimestamp));
         } finally {
             unregister();
         }
@@ -90,6 +93,8 @@ describe('lazyWithReload integration', () => {
 
     it('shows the error screen when the reload does not complete', async () => {
         vi.useFakeTimers();
+         const reloadTimestamp = 1800000000000;
+         vi.spyOn(Date, 'now').mockReturnValue(reloadTimestamp);
 
         const unregister = registerChunkReloadListener(reload);
 
@@ -109,6 +114,11 @@ describe('lazyWithReload integration', () => {
             );
 
             expect(screen.getByText('Loading...')).toBeInTheDocument();
+            const storedTimestamp = sessionStorage.getItem(
+    'kalamio:chunk-reload-attempted'
+);
+            
+expect(storedTimestamp).toBe(String(reloadTimestamp));
 
             await act(async () => {
                 await vi.advanceTimersByTimeAsync(10000);
@@ -120,11 +130,11 @@ describe('lazyWithReload integration', () => {
 
             expect(reload).toHaveBeenCalledTimes(1);
 
-            expect(
-                sessionStorage.getItem('kalamio:chunk-reload-attempted')
-            ).toBe('true');
-        } finally {
-            unregister();
-        }
+           expect(
+    sessionStorage.getItem('kalamio:chunk-reload-attempted')
+).toBe(storedTimestamp);
+} finally {
+    unregister();
+}
     });
 });
