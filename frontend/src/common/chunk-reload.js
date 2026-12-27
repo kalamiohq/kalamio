@@ -1,4 +1,5 @@
 const CHUNK_RELOAD_KEY = 'kalamio:chunk-reload-attempted';
+const RELOAD_COOLDOWN_MS = 10 * 60 * 1000;
 
 let reloadPending = false;
 
@@ -7,12 +8,23 @@ export const reloadPage = () => {
 };
 
 export const reloadOnce = (reload = reloadPage) => {
+    const now = Date.now();
+
     try {
-        if (window.sessionStorage.getItem(CHUNK_RELOAD_KEY) === 'true') {
+        const lastReload = Number(
+            window.sessionStorage.getItem(CHUNK_RELOAD_KEY)
+        );
+
+        if (
+            Number.isFinite(lastReload) &&
+            lastReload > 0 &&
+            now >= lastReload &&
+            now - lastReload < RELOAD_COOLDOWN_MS
+        ) {
             return false;
         }
 
-        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, 'true');
+        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
     } catch {
         return false;
     }
@@ -23,6 +35,7 @@ export const reloadOnce = (reload = reloadPage) => {
 };
 
 export const isReloadPending = () => reloadPending;
+
 export const resetReloadPending = () => {
     reloadPending = false;
 };
