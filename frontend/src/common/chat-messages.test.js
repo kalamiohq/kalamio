@@ -41,6 +41,52 @@ describe('mergeNewestMessages', () => {
     const merged = mergeNewestMessages([msg('a')], [msg('x'), msg('y')]);
     expect(merged.map((m) => m._id)).toEqual(['x', 'y']);
   });
+  it('keeps chronological order when a live message arrives before reconnect history resolves', () => {
+    const a = msg('a', { sentAt: '2026-12-26T10:00:00.000Z' });
+    const b = msg('b', { sentAt: '2026-12-26T10:02:00.000Z' });
+    const c = msg('c', { sentAt: '2026-12-26T10:04:00.000Z' });
+
+    const current = appendMessage([a], c);
+    const merged = mergeNewestMessages(current, [a, b, c]);
+
+    expect(merged).toEqual([a, b, c]);
+  });
+
+  it('preserves live messages missing from the reconnect response', () => {
+    const a = msg('a', { sentAt: '2026-12-26T10:00:00.000Z' });
+    const b = msg('b', { sentAt: '2026-12-26T10:02:00.000Z' });
+    const c = msg('c', { sentAt: '2026-12-26T10:04:00.000Z' });
+
+    const current = appendMessage([a], c);
+    const merged = mergeNewestMessages(current, [a, b]);
+
+    expect(merged).toEqual([a, b, c]);
+  });
+
+  it('keeps repeated reconnect merges ordered and free of duplicates', () => {
+    const a = msg('a', { sentAt: '2026-12-26T10:00:00.000Z' });
+    const b = msg('b', { sentAt: '2026-12-26T10:02:00.000Z' });
+    const c = msg('c', { sentAt: '2026-12-26T10:04:00.000Z' });
+
+    const newest = [a, b, c];
+    const merged = mergeNewestMessages([a, c], newest);
+    const mergedAgain = mergeNewestMessages(merged, newest);
+
+    expect(mergedAgain).toEqual([a, b, c]);
+    expect(mergedAgain).toEqual(merged);
+  });
+
+  it('retains older history and applies fresh read receipts while reordering', () => {
+    const older = msg('older', { sentAt: '2026-12-26T09:58:00.000Z' });
+    const a = msg('a', { sentAt: '2026-12-26T10:00:00.000Z', read: false });
+    const b = msg('b', { sentAt: '2026-12-26T10:02:00.000Z' });
+    const c = msg('c', { sentAt: '2026-12-26T10:04:00.000Z' });
+    const freshA = { ...a, read: true };
+
+    const merged = mergeNewestMessages([older, a, c], [freshA, b, c]);
+
+    expect(merged).toEqual([older, freshA, b, c]);
+  });
 });
 
 describe('appendMessage', () => {
