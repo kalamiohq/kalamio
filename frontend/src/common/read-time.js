@@ -112,15 +112,28 @@ const imageSeconds = (count) => {
  */
 const walkTiptap = (nodes, tally, inCode) => {
     if (!Array.isArray(nodes)) return;
+    // Inline marks can split a single word across adjacent text nodes.
+    let prose = '';
+    const flushProse = () => {
+        if (!prose) return;
+        addProse(tally, prose, false);
+        prose = '';
+    };
 
     for (const node of nodes) {
         if (!node || typeof node !== 'object') continue;
+        if (node.type === 'text' && !inCode) {
+            if (typeof node.text === 'string') prose += node.text;
+            continue;
+        }
+        // Non-text nodes separate runs of inline prose.
+        flushProse();
+
         const attrs = node.attrs || {};
 
         switch (node.type) {
             case 'text':
-                if (inCode) addCode(tally, node.text, false);
-                else addProse(tally, node.text, false);
+                addCode(tally, node.text, false);
                 break;
 
             case 'image':
@@ -152,6 +165,7 @@ const walkTiptap = (nodes, tally, inCode) => {
             walkTiptap(node.content, tally, inCode || node.type === 'codeBlock');
         }
     }
+    flushProse();
 };
 
 /** Walk legacy EditorJS blocks. Its text fields contain HTML, so stripHtml is on. */
