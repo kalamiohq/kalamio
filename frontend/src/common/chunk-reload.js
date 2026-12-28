@@ -7,9 +7,10 @@ export const reloadPage = () => {
     window.location.reload();
 };
 export const reloadOnce = (reload = reloadPage) => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return false;
-    }
+if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    reloadPending = false;
+    return false;
+}
 
     const now = Date.now();
 
