@@ -3,8 +3,8 @@ import {
     reloadOnce,
     loadChunkWithReload,
     registerChunkReloadListener,
+    isReloadPending,
 } from './chunk-reload';
-
 const RELOAD_KEY = 'kalamio:chunk-reload-attempted';
 const RELOAD_COOLDOWN_MS = 10 * 60 * 1000;
 
@@ -25,14 +25,19 @@ describe('chunk-reload', () => {
 
         expect(sessionStorage.getItem(RELOAD_KEY)).toBe('1000000');
     });
-    it('does not reload when the browser is offline', () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    it('clears pending reload when the browser goes offline', () => {
+    vi.spyOn(navigator, 'onLine', 'get')
+        .mockReturnValueOnce(true)
+        .mockReturnValue(false);
+
+    expect(reloadOnce(reload)).toBe(true);
+    expect(isReloadPending()).toBe(true);
 
     expect(reloadOnce(reload)).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(RELOAD_KEY)).toBeNull();
-});
+    expect(isReloadPending()).toBe(false);
 
+    expect(reload).toHaveBeenCalledTimes(1);
+});
     it('does not reload again within the cooldown period', () => {
         const now = vi.spyOn(Date, 'now').mockReturnValue(1000000);
 
