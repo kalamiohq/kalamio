@@ -25,19 +25,19 @@ describe('chunk-reload', () => {
 
         expect(sessionStorage.getItem(RELOAD_KEY)).toBe('1000000');
     });
-    it('clears pending reload when the browser goes offline', () => {
-    vi.spyOn(navigator, 'onLine', 'get')
-        .mockReturnValueOnce(true)
-        .mockReturnValue(false);
+       it('clears pending reload when the browser goes offline', () => {
+        vi.spyOn(navigator, 'onLine', 'get')
+            .mockReturnValueOnce(true)
+            .mockReturnValue(false);
 
-    expect(reloadOnce(reload)).toBe(true);
-    expect(isReloadPending()).toBe(true);
+        expect(reloadOnce(reload)).toBe(true);
+        expect(isReloadPending()).toBe(true);
 
-    expect(reloadOnce(reload)).toBe(false);
-    expect(isReloadPending()).toBe(false);
+        expect(reloadOnce(reload)).toBe(false);
+        expect(isReloadPending()).toBe(false);
 
-    expect(reload).toHaveBeenCalledTimes(1);
-});
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
     it('does not reload again within the cooldown period', () => {
         const now = vi.spyOn(Date, 'now').mockReturnValue(1000000);
 
