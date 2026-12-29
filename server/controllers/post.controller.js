@@ -433,9 +433,16 @@ export const deletePost = (req, res) => {
         }
 
         // Remove the deleted post from every collection that saved it
-        await Collection.updateMany(
+            await Collection.updateMany(
             { 'articles.blog': blog._id },
-            { $pull: { articles: { blog: blog._id } }, $inc: { total_articles: -1 } }
+            [
+                { $set: { articles: { $filter: {
+                    input: '$articles',
+                    cond: { $ne: ['$$this.blog', blog._id] }
+                } } } },
+                { $set: { total_articles: { $size: '$articles' } } }
+            ],
+            { updatePipeline: true }
         ).catch(err => req.log?.error({ err }, 'collection update error'));
 
         // Collect all S3 image URLs from the post
