@@ -28,7 +28,13 @@ describe('bulkDeleteBlogs', () => {
 
     expect(Collection.updateMany).toHaveBeenCalledWith(
       { 'articles.blog': { $in: ['post-1', 'post-2'] } },
-      expect.arrayContaining([{ $set: { total_articles: { $size: '$articles' } } }]),
+            [
+        { $set: { articles: { $filter: {
+          input: '$articles',
+          cond: { $not: [{ $in: ['$$this.blog', ['post-1', 'post-2']] }] },
+        } } } },
+        { $set: { total_articles: { $size: '$articles' } } },
+      ],
       { updatePipeline: true },
     )
   })

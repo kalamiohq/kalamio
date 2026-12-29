@@ -269,7 +269,7 @@ export const bulkDeleteBlogs = async (req, res) => {
         Notification.deleteMany({ blog: { $in: post_ids } }),
         // Likes are separate records from notifications now — cascade them too.
         Like.deleteMany({ blog: { $in: post_ids } }),
-               Collection.updateMany(
+        Collection.updateMany(
             { 'articles.blog': { $in: post_ids } },
             [
                 { $set: { articles: { $filter: {
