@@ -13,13 +13,17 @@ export const getFullDay = (timeStamp) => {
 }
 
 export const getRelativeTime = (timeStamp) => {
-    const now = new Date();
     const date = new Date(timeStamp);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const now = new Date();
     const diffMs = now - date;
     const diffMin = Math.floor(diffMs / 60000);
     const diffHr = Math.floor(diffMin / 60);
     const diffDay = Math.floor(diffHr / 24);
 
+    // Allow a minute of clock skew before calling a timestamp future dated.
+    if (diffMin < -1) return `${date.getDate()} ${months[date.getMonth()]}`;
     if (diffMin < 1) return "just now";
     if (diffMin < 60) return `${diffMin}m ago`;
     if (diffHr < 24) return `${diffHr}h ago`;
