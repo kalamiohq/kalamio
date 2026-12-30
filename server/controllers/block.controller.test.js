@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../Schema/BlockedUser.js', () => {
+    class BlockedUser {
+        constructor(data) {
+            Object.assign(this, data);
+        }
+        save() {
+            return Promise.resolve(this);
+        }
+    }
+    return { default: BlockedUser };
+});
+
+vi.mock('../Schema/Follow.js', () => ({
+    default: {
+        findOneAndDelete: vi.fn(),
+    },
+}));
+
+vi.mock('../Schema/User.js', () => ({
+    default: {
+        findByIdAndUpdate: vi.fn().mockResolvedValue({}),
+    },
+}));
+
+import Follow from '../Schema/Follow.js';
+import User from '../Schema/User.js';
+import { blockUser } from './block.controller.js';
+
+const runBlockUser = async (userId, targetId) => {
+    let statusCode = 200;
+    let body;
+    const res = {
+        status(code) {
+            statusCode = code;
+            return res;
+        },
+        json(payload) {
+            body = payload;
+            return res;
+        },
+    };
+    await blockUser({ user: userId, body: { user_id: targetId } }, res);
+    return { statusCode, body };
+};
+
+describe('blockUser follow count updates', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        User.findByIdAndUpdate.mockResolvedValue({});
+    });
+
+    it('does not decrement any counts when neither user follows the other', async () => {
+        Follow.findOneAndDelete.mockResolvedValue(null);
+
+        const res = await runBlockUser('user-a', 'user-b');
+
+        expect(res).toEqual({ statusCode: 200, body: { blocked: true } });
+        expect(Follow.findOneAndDelete).toHaveBeenCalledTimes(2);
+        expect(User.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('decrements user_id following and target_id followers when only user_id follows target_id', async () => {
+        Follow.findOneAndDelete.mockImplementation(async ({ follower, following }) => {
+            if (follower === 'user-a' && following === 'user-b') {
+                return { follower: 'user-a', following: 'user-b' };
+            }
+            return null;
+        });
+
+        const res = await runBlockUser('user-a', 'user-b');
+
+        expect(res).toEqual({ statusCode: 200, body: { blocked: true } });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledTimes(2);
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-a', {
+            $inc: { 'account_info.total_following': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
+            $inc: { 'account_info.total_followers': -1 },
+        });
+    });
+
+    it('decrements target_id following and user_id followers when only target_id follows user_id', async () => {
+        Follow.findOneAndDelete.mockImplementation(async ({ follower, following }) => {
+            if (follower === 'user-b' && following === 'user-a') {
+                return { follower: 'user-b', following: 'user-a' };
+            }
+            return null;
+        });
+
+        const res = await runBlockUser('user-a', 'user-b');
+
+        expect(res).toEqual({ statusCode: 200, body: { blocked: true } });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledTimes(2);
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
+            $inc: { 'account_info.total_following': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-a', {
+            $inc: { 'account_info.total_followers': -1 },
+        });
+    });
+
+    it('decrements all four directional counters when both users follow each other', async () => {
+        Follow.findOneAndDelete.mockImplementation(async ({ follower, following }) => ({
+            follower,
+            following,
+        }));
+
+        const res = await runBlockUser('user-a', 'user-b');
+
+        expect(res).toEqual({ statusCode: 200, body: { blocked: true } });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledTimes(4);
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-a', {
+            $inc: { 'account_info.total_following': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
+            $inc: { 'account_info.total_followers': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
+            $inc: { 'account_info.total_following': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-a', {
+            $inc: { 'account_info.total_followers': -1 },
+        });
+    });
+});
