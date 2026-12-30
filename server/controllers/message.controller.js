@@ -335,7 +335,8 @@ export const markRead = async (req, res) => {
         const { conversation_id } = req.body;
 
         // Only a participant can mark a conversation read, like every other conversation action.
-        const conversation = await Conversation.findOne({ _id: conversation_id, participants: user_id })
+        // markReadSchema already allows only an ObjectId string; $eq keeps it a plain value.
+        const conversation = await Conversation.findOne({ _id: { $eq: conversation_id }, participants: user_id })
             .select('participants')
             .lean();
         if (!conversation) {

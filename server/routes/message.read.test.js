@@ -45,7 +45,7 @@ describe('POST /messages/mark-read', () => {
     const res = await markRead({ conversation_id: CONVERSATION })
 
     expect(res.status).toBe(200)
-    expect(db.Conversation.findOne).toHaveBeenCalledWith({ _id: CONVERSATION, participants: READER })
+    expect(db.Conversation.findOne).toHaveBeenCalledWith({ _id: { $eq: CONVERSATION }, participants: READER })
     expect(db.Message.updateMany).toHaveBeenCalledWith(
       { conversation: CONVERSATION, sender: { $ne: READER }, read: false },
       { $set: { read: true } },
