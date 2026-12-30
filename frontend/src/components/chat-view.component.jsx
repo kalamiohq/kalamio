@@ -44,6 +44,7 @@ const ChatView = ({ conversation, onConversationUpdate, onConversationCreated, o
     const messagesBoxRef = useRef(null);
     const inputRef = useRef(null);
     const typingTimeoutRef = useRef(null);
+    const typingActiveRef = useRef(false);
     // Id of the newest message we've already auto-scrolled to, so only APPENDS scroll (not prepends).
     const lastMsgIdRef = useRef(null);
     // scrollHeight captured just before older messages are prepended, used to restore the viewport.
@@ -173,6 +174,11 @@ const ChatView = ({ conversation, onConversationUpdate, onConversationCreated, o
 
         return () => {
             cancelled = true;
+            clearTimeout(typingTimeoutRef.current);
+            if (typingActiveRef.current && convId) {
+                getSocket()?.emit('stop_typing', { conversation_id: convId });
+                typingActiveRef.current = false;
+            }
             socket.off('connect', handleConnect);
             socket.off('new_message', handleNewMessage);
             socket.off('user_typing', handleTyping);
@@ -261,9 +267,9 @@ const ChatView = ({ conversation, onConversationUpdate, onConversationCreated, o
             const socket = getSocket();
             if (socket && convId) {
                 socket.emit('stop_typing', {
-                    conversation_id: convId,
-                    recipient_id: other._id
+                    conversation_id: convId
                 });
+                typingActiveRef.current = false;
             }
         } catch (err) {
             toast.error(err.response?.data?.error || "Failed to send");
@@ -284,19 +290,19 @@ const ChatView = ({ conversation, onConversationUpdate, onConversationCreated, o
     // Typing indicator
     const handleTyping = () => {
         const socket = getSocket();
-        if (!socket || !other) return;
+        if (!socket || !other || !convId) return;
 
-        socket.emit('typing', {
-            conversation_id: convId,
-            recipient_id: other._id
-        });
+        if (!typingActiveRef.current) {
+            socket.emit('typing', { conversation_id: convId });
+            typingActiveRef.current = true;
+        }
 
         clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = setTimeout(() => {
             socket.emit('stop_typing', {
-                conversation_id: convId,
-                recipient_id: other._id
+                conversation_id: convId
             });
+            typingActiveRef.current = false;
         }, 2000);
     };
 

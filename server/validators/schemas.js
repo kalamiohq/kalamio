@@ -101,6 +101,10 @@ export const sendMessageSchema = z.object({
     message: 'Either recipient_id or conversation_id is required',
 });
 
+export const markReadSchema = z.object({
+    conversation_id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid conversation ID'),
+});
+
 // ── AI Assistant Schemas ────────────────────────────────────────────
 
 // Request-size caps for /ai/chat. The client trims history and article text to fit; the route's own

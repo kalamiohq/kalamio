@@ -31,9 +31,13 @@ const s3 = new S3Client({
     ...(S3_ENDPOINT && { endpoint: S3_ENDPOINT, forcePathStyle: true }),
 });
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB max upload size
+export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MiB max upload size
 
-export const generateUploadURL = async (mimeType = 'image/jpeg') => {
+export const generateUploadURL = async (mimeType = 'image/jpeg', contentLength) => {
+    if (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > MAX_FILE_SIZE) {
+        throw new Error('Invalid upload size');
+    }
+
     const date = new Date();
     // Safely extract extension from mime type (e.g. "image/png" -> "png")
     const ext = mimeType.split('/')[1] || 'jpeg';
@@ -43,6 +47,8 @@ export const generateUploadURL = async (mimeType = 'image/jpeg') => {
         Bucket: BUCKET,
         Key: imageName,
         ContentType: mimeType,
+        // Signing the exact size binds the browser's PUT to this server-validated limit.
+        ContentLength: contentLength,
         // The key is unique per upload (nanoid + timestamp), so the bytes at this URL
         // never change → cache for a year and skip revalidation entirely. This is
         // SIGNED into the presigned URL, so the client's PUT MUST send a matching

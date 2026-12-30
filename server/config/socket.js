@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { createAdapter } from '@socket.io/redis-adapter';
 import Redis from 'ioredis';
+import Conversation from '../Schema/Conversation.js';
 import { AUTH } from '../constants/auth.constants.js';
 
 /**
@@ -73,29 +74,57 @@ export const initSocket = (httpServer, allowedOrigins) => {
         // Join personal room for targeted event delivery
         socket.join(`user:${userId}`);
 
-        // Blog rooms — a client viewing a post joins so live like/comment counts can be pushed to it.
-        socket.on('join_blog', (blogId) => { if (blogId) socket.join(`blog:${blogId}`); });
-        socket.on('leave_blog', (blogId) => { if (blogId) socket.leave(`blog:${blogId}`); });
-
-        // Handle user typing indicator
-        socket.on('typing', ({ conversation_id, recipient_id }) => {
-            io.to(`user:${recipient_id}`).emit('user_typing', {
-                conversation_id,
-                user_id: userId
-            });
-        });
-
-        socket.on('stop_typing', ({ conversation_id, recipient_id }) => {
-            io.to(`user:${recipient_id}`).emit('user_stop_typing', {
-                conversation_id,
-                user_id: userId
-            });
-        });
-
-        socket.on('disconnect', () => {
-            // Cleanup handled by Socket.IO automatically
-        });
+        registerSocketHandlers(io, socket);
     });
 
     return io;
+};
+
+export const registerSocketHandlers = (io, socket) => {
+    const userId = socket.userId;
+    const typingRecipients = new Map();
+    let connected = true;
+
+    // Blog rooms carry public activity counts only.
+    socket.on('join_blog', (blogId) => { if (blogId) socket.join(`blog:${blogId}`); });
+    socket.on('leave_blog', (blogId) => { if (blogId) socket.leave(`blog:${blogId}`); });
+
+    const handleTyping = (eventName) => async (payload = {}) => {
+        const conversationId = payload?.conversation_id;
+        if (typeof conversationId !== 'string' || !/^[a-f\d]{24}$/i.test(conversationId)) return;
+
+        try {
+            const conversation = await Conversation.findOne({
+                _id: conversationId,
+                participants: userId,
+            }).select('participants').lean();
+
+            if (!conversation || !connected) return;
+            const recipientId = conversation.participants.find(id => id.toString() !== userId)?.toString();
+            if (!recipientId) return;
+
+            io.to(`user:${recipientId}`).emit(eventName, {
+                conversation_id: conversation._id.toString(),
+                user_id: userId,
+            });
+
+            if (eventName === 'user_typing') typingRecipients.set(conversation._id.toString(), recipientId);
+            else typingRecipients.delete(conversation._id.toString());
+        } catch {
+            // A failed lookup must not broadcast an unverified event.
+        }
+    };
+
+    socket.on('typing', handleTyping('user_typing'));
+    socket.on('stop_typing', handleTyping('user_stop_typing'));
+    socket.on('disconnect', () => {
+        connected = false;
+        for (const [conversationId, recipientId] of typingRecipients) {
+            io.to(`user:${recipientId}`).emit('user_stop_typing', {
+                conversation_id: conversationId,
+                user_id: userId,
+            });
+        }
+        typingRecipients.clear();
+    });
 };

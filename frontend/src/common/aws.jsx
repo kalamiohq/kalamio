@@ -19,7 +19,9 @@ export const uploadImageWithMeta = async (img, { compress = true } = {}) => {
         ? await compressImage(img)
         : { file: img, width: null, height: null };
 
-    const { data: { uploadURL } } = await api.get(`/get-upload-url?type=${encodeURIComponent(file.type)}`);
+    const { data: { uploadURL } } = await api.get(
+        `/get-upload-url?type=${encodeURIComponent(file.type)}&size=${encodeURIComponent(file.size)}`
+    );
 
     // Use raw axios for S3 — NOT the `api` instance,
     // because the interceptor adds a JWT Authorization header

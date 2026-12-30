@@ -4,6 +4,7 @@
  * Server-side fetcher for OpenGraph / meta tags.
  * Special handling for platforms that block scraping (e.g. GitHub API).
  */
+import { fetchPublicHtml } from '../services/safe-http-fetch.js';
 
 // ── GitHub API (no auth needed for public data) ──────────────────────
 async function fetchGitHubMeta(url) {
@@ -12,11 +13,10 @@ async function fetchGitHubMeta(url) {
 
     if (repoMatch) {
         const [, owner, repo] = repoMatch;
-        const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
-            headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'Kalamio/1.0' },
+        const body = await fetchPublicHtml(`https://api.github.com/repos/${owner}/${repo}`, {
+            headers: { 'Accept': 'application/vnd.github.v3+json' },
         });
-        if (!res.ok) return null;
-        const data = await res.json();
+        const data = JSON.parse(body);
         return {
             title: data.full_name,
             description: data.description || '',
@@ -27,11 +27,10 @@ async function fetchGitHubMeta(url) {
 
     if (profileMatch) {
         const [, username] = profileMatch;
-        const res = await fetch(`https://api.github.com/users/${username}`, {
-            headers: { 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'Kalamio/1.0' },
+        const body = await fetchPublicHtml(`https://api.github.com/users/${username}`, {
+            headers: { 'Accept': 'application/vnd.github.v3+json' },
         });
-        if (!res.ok) return null;
-        const data = await res.json();
+        const data = JSON.parse(body);
         return {
             title: data.name || data.login,
             description: data.bio || `${data.public_repos} repositories · ${data.followers} followers`,
@@ -66,31 +65,7 @@ function extractMeta(html) {
 }
 
 async function fetchGenericMeta(url) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const response = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml',
-            'Accept-Language': 'en-US,en;q=0.9',
-            'Accept-Encoding': 'identity',
-        },
-        redirect: 'follow',
-    });
-    clearTimeout(timeout);
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let html = '';
-    while (html.length < 150_000) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        html += decoder.decode(value, { stream: true });
-    }
-    reader.cancel();
-
+    const html = await fetchPublicHtml(url);
     const meta = extractMeta(html);
     return (meta.title || meta.description || meta.image) ? meta : null;
 }
@@ -106,7 +81,7 @@ export const fetchUrlMetadata = async (req, res) => {
 
         // Try platform-specific APIs first
         if (url.includes('github.com')) {
-            meta = await fetchGitHubMeta(url);
+            meta = await fetchGitHubMeta(url).catch(() => null);
         }
 
         // Fall back to generic OG scraping (won't work for LinkedIn, but works for many sites)

@@ -338,29 +338,37 @@ export const markRead = async (req, res) => {
             return res.status(400).json({ error: "Conversation ID required" });
         }
 
-        // Mark all messages from the other user as read
+        // Resolve membership before changing message state or sending any read receipt. A
+        // conversation ID is a locator, not proof that the caller is a participant.
+        const conversation = await Conversation.findOne({
+            _id: conversation_id,
+            participants: user_id,
+        }).select('participants').lean();
+
+        if (!conversation) {
+            return res.status(404).json({ error: 'Conversation not found' });
+        }
+
+        // Mark the other participant's messages in this authorized conversation as read.
         await Message.updateMany(
-            { conversation: conversation_id, sender: { $ne: user_id }, read: false },
+            { conversation: conversation._id, sender: { $ne: user_id }, read: false },
             { $set: { read: true } }
         );
 
         // Reset unread count for this user
-        await Conversation.findByIdAndUpdate(conversation_id, {
+        await Conversation.updateOne({ _id: conversation._id, participants: user_id }, {
             $set: { [`unread_counts.${user_id}`]: 0 }
         });
 
         // Notify sender their messages were read via Socket.IO
         const io = req.app.get('io');
         if (io) {
-            const conv = await Conversation.findById(conversation_id);
-            if (conv) {
-                const otherId = conv.participants.find(p => p.toString() !== user_id)?.toString();
-                if (otherId) {
-                    io.to(`user:${otherId}`).emit('messages_read', {
-                        conversation_id,
-                        reader: user_id
-                    });
-                }
+            const otherId = conversation.participants.find(p => p.toString() !== user_id)?.toString();
+            if (otherId) {
+                io.to(`user:${otherId}`).emit('messages_read', {
+                    conversation_id: conversation._id.toString(),
+                    reader: user_id
+                });
             }
         }
 

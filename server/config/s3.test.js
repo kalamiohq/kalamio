@@ -96,6 +96,26 @@ describe('s3 config', () => {
         expect(sendMock.mock.calls[0][0].input).toEqual({ Bucket: 'kalamio-dev', Key: 'img.webp' })
     })
 
+    it('signs the exact server-validated upload length', async () => {
+        const { generateUploadURL, MAX_FILE_SIZE } = await loadS3()
+        getSignedUrlMock.mockResolvedValue('https://storage.test/signed')
+
+        await generateUploadURL('image/jpeg', MAX_FILE_SIZE)
+
+        expect(getSignedUrlMock).toHaveBeenCalledOnce()
+        expect(getSignedUrlMock.mock.calls[0][1].input).toMatchObject({
+            ContentType: 'image/jpeg',
+            ContentLength: MAX_FILE_SIZE,
+        })
+        expect(getSignedUrlMock.mock.calls[0][2].signableHeaders).toContain('content-length')
+    })
+
+    it('refuses to sign an invalid upload length', async () => {
+        const { generateUploadURL, MAX_FILE_SIZE } = await loadS3()
+        await expect(generateUploadURL('image/jpeg', MAX_FILE_SIZE + 1)).rejects.toThrow('Invalid upload size')
+        expect(getSignedUrlMock).not.toHaveBeenCalled()
+    })
+
     it('rewrites internal S3 URLs to a custom public origin when S3_PUBLIC_ENDPOINT is an HTTPS URL', async () => {
         const { toPublicS3Url, keyForOwnedUrl } = await loadS3({
             S3_PUBLIC_ENDPOINT: 'https://demo-9000.app.github.dev/',
