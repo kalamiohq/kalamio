@@ -3,7 +3,9 @@
  *
  * Server-side fetcher for OpenGraph / meta tags.
  * Special handling for platforms that block scraping (e.g. GitHub API).
+ * Generic pages go through fetchPublicPage, which only reaches the public internet.
  */
+import { fetchPublicPage, parsePublicUrl } from '../utils/fetch-public-page.js';
 
 // ── GitHub API (no auth needed for public data) ──────────────────────
 async function fetchGitHubMeta(url) {
@@ -66,39 +68,35 @@ function extractMeta(html) {
 }
 
 async function fetchGenericMeta(url) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const response = await fetch(url, {
-        signal: controller.signal,
+    const { body } = await fetchPublicPage(url, {
         headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml',
             'Accept-Language': 'en-US,en;q=0.9',
             'Accept-Encoding': 'identity',
         },
-        redirect: 'follow',
+        timeoutMs: 8000,
+        maxBytes: 150_000,
     });
-    clearTimeout(timeout);
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let html = '';
-    while (html.length < 150_000) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        html += decoder.decode(value, { stream: true });
-    }
-    reader.cancel();
-
-    const meta = extractMeta(html);
+    const meta = extractMeta(body);
     return (meta.title || meta.description || meta.image) ? meta : null;
 }
+
+const EMPTY_META = { title: '', description: '', image: '', siteName: '' };
 
 export const fetchUrlMetadata = async (req, res) => {
     const { url } = req.body;
     if (!url || typeof url !== 'string') {
         return res.status(400).json({ error: 'url is required' });
+    }
+
+    // Only public http(s) links get a preview. Anything else gets the same empty card as a page
+    // without meta tags, without the server requesting it.
+    try {
+        parsePublicUrl(url);
+    } catch {
+        return res.json(EMPTY_META);
     }
 
     try {
@@ -115,13 +113,13 @@ export const fetchUrlMetadata = async (req, res) => {
         }
 
         if (!meta) {
-            return res.json({ title: '', description: '', image: '', siteName: '' });
+            return res.json(EMPTY_META);
         }
 
         res.set('Cache-Control', 'public, max-age=3600');
         return res.json(meta);
     } catch (err) {
         console.error('[metadata] Error for', url, ':', err.message);
-        return res.json({ title: '', description: '', image: '', siteName: '' });
+        return res.json(EMPTY_META);
     }
 };

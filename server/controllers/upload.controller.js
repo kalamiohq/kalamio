@@ -1,5 +1,5 @@
 import { pipeline } from 'node:stream';
-import { generateUploadURL, keyForOwnedUrl, getObjectStream, toPublicS3Url } from '../config/s3.js';
+import { generateUploadURL, keyForOwnedUrl, getObjectStream, toPublicS3Url, MAX_UPLOAD_BYTES } from '../config/s3.js';
 
 const ALLOWED_MIME_TYPES = [
     'image/jpeg',
@@ -8,15 +8,21 @@ const ALLOWED_MIME_TYPES = [
     'image/gif',
 ];
 
-// Get upload URL
+// Get upload URL. `size` is the file's exact byte count: it's signed into the URL, so the
+// upload has to be exactly that big (see generateUploadURL).
 export const getUploadUrl = (req, res) => {
-    const { type } = req.query;
+    const { type, size } = req.query;
 
     if (!type || !ALLOWED_MIME_TYPES.includes(type)) {
         return res.status(400).json({ error: `Invalid file type. Allowed: ${ALLOWED_MIME_TYPES.join(', ')}` });
     }
 
-    generateUploadURL(type)
+    const bytes = typeof size === 'string' && /^\d+$/.test(size) ? Number(size) : NaN;
+    if (!Number.isInteger(bytes) || bytes < 1 || bytes > MAX_UPLOAD_BYTES) {
+        return res.status(400).json({ error: `Images can be up to ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.` });
+    }
+
+    generateUploadURL(type, bytes)
     .then(url => res.status(200).json({ uploadURL: toPublicS3Url(url) }))
     .catch(err => {
         console.error('[Upload URL Error]', err.message);
