@@ -24,7 +24,7 @@ router.post("/message/send", verifyJWT, validate(sendMessageSchema), asyncHandle
 router.post("/conversations", verifyJWT, asyncHandler(getConversations));
 router.post("/conversations-count", verifyJWT, asyncHandler(getConversationsCount));
 router.post("/messages", verifyJWT, asyncHandler(getMessages));
-router.post("/messages/mark-read", verifyJWT, apiLimiter, validate(markReadSchema), asyncHandler(markRead));
+router.post("/messages/mark-read", apiLimiter, verifyJWT, validate(markReadSchema), asyncHandler(markRead));
 router.post("/messages/unread-total", verifyJWT, asyncHandler(getUnreadTotal));
 router.post("/message-request/accept", verifyJWT, asyncHandler(acceptMessageRequest));
 router.post("/message-request/decline", verifyJWT, asyncHandler(declineMessageRequest));
