@@ -23,19 +23,19 @@ export const blockUser = async (req, res) => {
         await new BlockedUser({ blocker: user_id, blocked: target_id }).save();
 
         // Remove follows in both directions individually so we know exactly which direction(s) existed
-        const [userFollowedTarget, targetFollowedUser] = await Promise.all([
+        const [userFollowedRes, targetFollowedRes] = await Promise.allSettled([
             Follow.findOneAndDelete({ follower: user_id, following: target_id }),
             Follow.findOneAndDelete({ follower: target_id, following: user_id }),
         ]);
 
         const updateOps = [];
-        if (userFollowedTarget) {
+        if (userFollowedRes.status === 'fulfilled' && userFollowedRes.value) {
             updateOps.push(
                 User.findByIdAndUpdate(user_id, { $inc: { "account_info.total_following": -1 } }),
                 User.findByIdAndUpdate(target_id, { $inc: { "account_info.total_followers": -1 } }),
             );
         }
-        if (targetFollowedUser) {
+        if (targetFollowedRes.status === 'fulfilled' && targetFollowedRes.value) {
             updateOps.push(
                 User.findByIdAndUpdate(target_id, { $inc: { "account_info.total_following": -1 } }),
                 User.findByIdAndUpdate(user_id, { $inc: { "account_info.total_followers": -1 } }),
@@ -43,6 +43,11 @@ export const blockUser = async (req, res) => {
         }
 
         if (updateOps.length) await Promise.all(updateOps);
+
+        const rejected = [userFollowedRes, targetFollowedRes].find((r) => r.status === 'rejected');
+        if (rejected) {
+            throw rejected.reason;
+        }
 
         return res.status(200).json({ blocked: true });
 

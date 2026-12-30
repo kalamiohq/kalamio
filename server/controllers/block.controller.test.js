@@ -124,4 +124,24 @@ describe('blockUser follow count updates', () => {
             $inc: { 'account_info.total_followers': -1 },
         });
     });
+
+    it('still decrements counters for a fulfilled deletion when the other delete rejects', async () => {
+        Follow.findOneAndDelete.mockImplementation(async ({ follower, following }) => {
+            if (follower === 'user-a' && following === 'user-b') {
+                return { follower: 'user-a', following: 'user-b' };
+            }
+            throw new Error('transient db error');
+        });
+
+        const res = await runBlockUser('user-a', 'user-b');
+
+        expect(res).toEqual({ statusCode: 500, body: { error: 'transient db error' } });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledTimes(2);
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-a', {
+            $inc: { 'account_info.total_following': -1 },
+        });
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
+            $inc: { 'account_info.total_followers': -1 },
+        });
+    });
 });
