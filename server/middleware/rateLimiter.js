@@ -70,3 +70,11 @@ export const uploadLimiter = rateLimit({
     max: 10,                   // 10 uploads per minute
     message: { error: 'Too many uploads. Please try again later.' },
 });
+
+// Link previews — each one makes the API fetch another site, so keep them to a writer's pace.
+export const linkPreviewLimiter = rateLimit({
+    ...base,
+    windowMs: 1 * 60 * 1000, // 1 minute
+    max: 30,                   // 30 previews per minute
+    message: { error: 'Too many link previews. Please slow down.' },
+});

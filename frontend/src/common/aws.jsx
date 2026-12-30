@@ -12,14 +12,16 @@ import { compressImage } from "./image-compress";
  */
 export const uploadImageWithMeta = async (img, { compress = true } = {}) => {
 
-    // Compress BEFORE asking for the URL: the backend signs Content-Type into the
-    // presigned URL and derives the object's extension from it, so the URL has to be
-    // minted for the file we actually send (e.g. image/webp), not the original.
+    // Compress BEFORE asking for the URL: the backend signs Content-Type and the exact byte
+    // size into the presigned URL and derives the object's extension from the type, so the
+    // URL has to be minted for the file we actually send (e.g. image/webp), not the original.
     const { file, width, height } = compress
         ? await compressImage(img)
         : { file: img, width: null, height: null };
 
-    const { data: { uploadURL } } = await api.get(`/get-upload-url?type=${encodeURIComponent(file.type)}`);
+    const { data: { uploadURL } } = await api.get(
+        `/get-upload-url?type=${encodeURIComponent(file.type)}&size=${file.size}`
+    );
 
     // Use raw axios for S3 — NOT the `api` instance,
     // because the interceptor adds a JWT Authorization header

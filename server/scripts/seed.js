@@ -40,10 +40,11 @@ const blogId = (title) => title.replace(/[^a-zA-Z0-9]/g, ' ').replace(/\s+/g, '-
 
 // Upload through the same presigned-URL path the editor uses, so the banner URL has the real format.
 const uploadBanner = async ([from, to]) => {
-    const uploadURL = await generateUploadURL('image/png');
+    const png = bannerPng(from, to);
+    const uploadURL = await generateUploadURL('image/png', png.length);
     const res = await fetch(uploadURL, {
         method: 'PUT',
-        body: bannerPng(from, to),
+        body: png,
         headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' },
     });
     if (!res.ok) throw new Error(`storage responded ${res.status}`);

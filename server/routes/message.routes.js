@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { verifyJWT } from '../middleware/auth.js';
 import asyncHandler from '../middleware/asyncHandler.js';
 import validate from '../middleware/validate.js';
-import { sendMessageSchema } from '../validators/schemas.js';
+import { sendMessageSchema, markReadSchema } from '../validators/schemas.js';
 import {
     sendMessage,
     getConversations,
@@ -23,7 +23,7 @@ router.post("/message/send", verifyJWT, validate(sendMessageSchema), asyncHandle
 router.post("/conversations", verifyJWT, asyncHandler(getConversations));
 router.post("/conversations-count", verifyJWT, asyncHandler(getConversationsCount));
 router.post("/messages", verifyJWT, asyncHandler(getMessages));
-router.post("/messages/mark-read", verifyJWT, asyncHandler(markRead));
+router.post("/messages/mark-read", verifyJWT, validate(markReadSchema), asyncHandler(markRead));
 router.post("/messages/unread-total", verifyJWT, asyncHandler(getUnreadTotal));
 router.post("/message-request/accept", verifyJWT, asyncHandler(acceptMessageRequest));
 router.post("/message-request/decline", verifyJWT, asyncHandler(declineMessageRequest));

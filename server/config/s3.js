@@ -31,9 +31,17 @@ const s3 = new S3Client({
     ...(S3_ENDPOINT && { endpoint: S3_ENDPOINT, forcePathStyle: true }),
 });
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB max upload size
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
-export const generateUploadURL = async (mimeType = 'image/jpeg') => {
+/**
+ * A presigned PUT for one new image. `size` is the exact number of bytes the client will send.
+ * It's signed into the URL as Content-Length, so storage rejects an upload of any other size;
+ * callers check it against MAX_UPLOAD_BYTES first.
+ */
+export const generateUploadURL = async (mimeType = 'image/jpeg', size) => {
+    if (!Number.isInteger(size) || size < 1 || size > MAX_UPLOAD_BYTES) {
+        throw new RangeError(`Upload size must be 1 to ${MAX_UPLOAD_BYTES} bytes`);
+    }
     const date = new Date();
     // Safely extract extension from mime type (e.g. "image/png" -> "png")
     const ext = mimeType.split('/')[1] || 'jpeg';
@@ -48,11 +56,12 @@ export const generateUploadURL = async (mimeType = 'image/jpeg') => {
         // SIGNED into the presigned URL, so the client's PUT MUST send a matching
         // `Cache-Control` header (see frontend common/aws.jsx) or S3 returns 403.
         CacheControl: 'public, max-age=31536000, immutable',
+        ContentLength: size,
     });
 
     return await getSignedUrl(s3, command, {
         expiresIn: 1000,
-        // Enforce max file size at S3 level to prevent storage abuse
+        // Sign the Content-Length above, so storage only accepts an upload of exactly that size.
         signableHeaders: new Set(['content-length']),
     });
 };
