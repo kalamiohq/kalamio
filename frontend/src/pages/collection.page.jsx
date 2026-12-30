@@ -169,7 +169,7 @@ const CollectionPage = () => {
                 ) : (
                     articles.map((item, i) => (
                         <div key={item.blog._id || i} className="collection-detail__article-item">
-                            {item.blog.post_type === 'text_post' ? (
+                            {item.blog.type === 'text_post' ? (
                                 <TextPostCard content={item.blog} author={item.blog.author.personal_info} />
                             ) : (
                                 <BlogPostCard content={item.blog} author={item.blog.author.personal_info} />
