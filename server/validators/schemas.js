@@ -93,16 +93,28 @@ export const updateProfileSchema = z.object({
 
 // ── Message Schemas ─────────────────────────────────────────────────
 
+const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
+
 export const sendMessageSchema = z.object({
     content: z.string().min(1, 'Message cannot be empty').max(5000, 'Message too long'),
-    recipient_id: z.string().optional(),
-    conversation_id: z.string().optional(),
+    recipient_id: z.string().regex(OBJECT_ID, 'Invalid recipient ID').optional(),
+    conversation_id: z.string().regex(OBJECT_ID, 'Invalid conversation ID').optional(),
 }).refine(data => data.recipient_id || data.conversation_id, {
     message: 'Either recipient_id or conversation_id is required',
 });
 
 export const markReadSchema = z.object({
-    conversation_id: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid conversation ID'),
+    conversation_id: z.string().regex(OBJECT_ID, 'Invalid conversation ID'),
+});
+
+// Accepting or declining a message request names the conversation the same way.
+export const messageRequestSchema = markReadSchema;
+
+// ── Block Schemas ───────────────────────────────────────────────────
+
+// Block, unblock or check one user, by id.
+export const blockTargetSchema = z.object({
+    user_id: z.string().regex(OBJECT_ID, 'Invalid user ID'),
 });
 
 // ── AI Assistant Schemas ────────────────────────────────────────────

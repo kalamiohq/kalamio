@@ -49,6 +49,39 @@ const findOrCreateConversation = async (senderId, recipientId) => {
     return conversation;
 };
 
+/**
+ * Helper: may `senderId` message `recipientId`? Starting a conversation and sending in an existing
+ * one follow the same rules: no block in either direction, and the recipient's "Who Can Message Me"
+ * setting ('nobody' is "Disable all incoming messages"). Returns null when the message may go, or
+ * the { status, error } to answer with.
+ */
+const checkCanMessage = async (senderId, recipientId) => {
+    const targetUser = await User.findOne({ _id: { $eq: recipientId } }).select("_id privacy_settings").lean();
+    if (!targetUser) {
+        return { status: 404, error: "User not found" };
+    }
+
+    // Block check — either direction
+    const blocked = await BlockedUser.exists({
+        $or: [
+            { blocker: senderId, blocked: { $eq: recipientId } },
+            { blocker: { $eq: recipientId }, blocked: senderId }
+        ]
+    });
+    if (blocked) {
+        return { status: 403, error: "Cannot message this user" };
+    }
+
+    // Privacy check — respect recipient's who_can_message setting. 'connections' is a removed
+    // option; treat any leftover value as the most-private ('nobody') rather than opening up.
+    const msgPref = targetUser.privacy_settings?.who_can_message || 'everyone';
+    if (msgPref === 'nobody' || msgPref === 'connections') {
+        return { status: 403, error: "This user is not accepting messages" };
+    }
+
+    return null;
+};
+
 // ────────────────────────────────────────────────────────
 // SEND MESSAGE
 // ────────────────────────────────────────────────────────
@@ -76,12 +109,20 @@ export const sendMessage = async (req, res) => {
         if (conversation_id) {
             // Sending within existing conversation
             conversation = await Conversation.findOne({
-                _id: conversation_id,
+                _id: { $eq: conversation_id },
                 participants: sender_id
             });
 
             if (!conversation) {
                 return res.status(404).json({ error: "Conversation not found" });
+            }
+
+            // The same rules as starting a conversation: a block in either direction, or the other
+            // person's "Who Can Message Me: Nobody", stops messages in an existing conversation too.
+            const otherId = conversation.participants.map(String).find(p => p !== sender_id);
+            const refusal = await checkCanMessage(sender_id, otherId);
+            if (refusal) {
+                return res.status(refusal.status).json({ error: refusal.error });
             }
 
             // Don't allow sending in a declined request
@@ -95,7 +136,7 @@ export const sendMessage = async (req, res) => {
                 const isInitiator = conversation.request_initiator?.toString() === sender_id;
                 if (isInitiator) {
                     const existingMessages = await Message.countDocuments({
-                        conversation: conversation_id,
+                        conversation: conversation._id,
                         sender: sender_id
                     });
                     if (existingMessages > 0) {
@@ -109,27 +150,9 @@ export const sendMessage = async (req, res) => {
                 return res.status(400).json({ error: "Cannot message yourself" });
             }
 
-            const targetUser = await User.findById(recipient_id).select("_id privacy_settings");
-            if (!targetUser) {
-                return res.status(404).json({ error: "User not found" });
-            }
-
-            // Block check — either direction
-            const blocked = await BlockedUser.findOne({
-                $or: [
-                    { blocker: sender_id, blocked: recipient_id },
-                    { blocker: recipient_id, blocked: sender_id }
-                ]
-            });
-            if (blocked) {
-                return res.status(403).json({ error: "Cannot message this user" });
-            }
-
-            // Privacy check — respect recipient's who_can_message setting. 'connections' is a removed
-            // option; treat any leftover value as the most-private ('nobody') rather than opening up.
-            const msgPref = targetUser.privacy_settings?.who_can_message || 'everyone';
-            if (msgPref === 'nobody' || msgPref === 'connections') {
-                return res.status(403).json({ error: "This user is not accepting messages" });
+            const refusal = await checkCanMessage(sender_id, recipient_id);
+            if (refusal) {
+                return res.status(refusal.status).json({ error: refusal.error });
             }
 
             conversation = await findOrCreateConversation(sender_id, recipient_id);
@@ -412,8 +435,11 @@ export const acceptMessageRequest = async (req, res) => {
         }
 
         const conversation = await Conversation.findOne({
-            _id: conversation_id,
+            _id: { $eq: conversation_id },
             participants: user_id,
+            // Only the person the request was sent to can accept it. The chat hides the buttons
+            // from the sender, and the server has to refuse them too.
+            request_initiator: { $ne: user_id },
             type: 'request',
             request_status: 'pending'
         });
@@ -459,8 +485,10 @@ export const declineMessageRequest = async (req, res) => {
         }
 
         const conversation = await Conversation.findOne({
-            _id: conversation_id,
+            _id: { $eq: conversation_id },
             participants: user_id,
+            // Only the person the request was sent to can decline it (see acceptMessageRequest).
+            request_initiator: { $ne: user_id },
             type: 'request',
             request_status: 'pending'
         });
