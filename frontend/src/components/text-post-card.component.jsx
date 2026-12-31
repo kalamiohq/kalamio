@@ -52,6 +52,11 @@ const TextPostCard = ({ content, author, onEdit }) => {
     // request and blocks a second vote before the first one has settled.
     const [pendingVote, setPendingVote] = useState(null);
 
+    // Sync poll data when initial data changes
+    useEffect(() => {
+        setPoll(initialPoll);
+    }, [initialPoll]);
+
     useEffect(() => {
         if (textRef.current) {
             if (textRef.current.scrollHeight > textRef.current.clientHeight) {
@@ -123,8 +128,8 @@ const TextPostCard = ({ content, author, onEdit }) => {
         voteMutation.mutate(
             { blogId: id, optionIndex },
             {
-                onSuccess: (data) => {
-                    if (data?.poll) setPoll(data.poll);
+                onSuccess: (response) => {
+                    if (response?.data?.poll) setPoll(response.data.poll);
                 },
                 onError: () => {
                     toast.error("Vote failed");
