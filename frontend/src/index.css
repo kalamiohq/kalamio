@@ -789,7 +789,7 @@
         align-items: center;
         gap: 10px;
         width: 100%;
-        padding: 10px 14px;
+        padding: 8px 14px;
         border: 1px solid rgb(var(--c-border));
         background: rgb(var(--c-grey));
         border-radius: 12px;
@@ -804,6 +804,7 @@
 
     .desktop-top-bar__search-input {
         @apply flex-1 bg-transparent border-none outline-none;
+        min-height: 24px;
         color: rgb(var(--c-black));
         font-size: 13px;
     }
@@ -3096,6 +3097,7 @@
     }
 
     .feed-card__pub-label {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 3px;
@@ -3121,6 +3123,7 @@
     }
 
     .feed-card__menu {
+        position: relative;
         margin-left: auto;
         padding: 4px;
         color: rgb(var(--c-dark-grey));
@@ -3322,6 +3325,7 @@
     }
 
     .feed-card__tag {
+        position: relative;
         font-size: 12px;
         font-weight: 500;
         padding: 4px 12px;
@@ -3352,6 +3356,7 @@
     }
 
     .feed-card__action {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 5px;
@@ -3507,6 +3512,7 @@
     }
 
     .home-sidebar__footer-link {
+        position: relative;
         font-size: 11px;
         color: rgb(var(--c-dark-grey));
         transition: color 0.15s ease;
@@ -3656,11 +3662,39 @@
     }
 
     .left-sidebar__footer-links a {
-        @apply text-xs text-dark-grey transition-colors;
+        @apply relative text-xs text-dark-grey transition-colors;
     }
 
     .left-sidebar__footer-links a:hover {
         @apply text-black;
+    }
+
+    /* Invisible hit-area expansion to meet WCAG 2.5.8 (24x24px) without shifting layout */
+    .touch-target-24 {
+        position: relative;
+    }
+
+    .touch-target-24::before,
+    .feed-card__pub-label::before,
+    .feed-card__menu::before,
+    .feed-card__tag::before,
+    .feed-card__action::before,
+    .home-sidebar__footer-link::before,
+    .left-sidebar__footer-links a::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        min-width: 24px;
+        min-height: 24px;
+        width: 100%;
+        height: 100%;
+    }
+
+    .feed-card__menu::before {
+        min-width: 28px;
+        min-height: 28px;
     }
 }
 
