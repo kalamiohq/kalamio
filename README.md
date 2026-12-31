@@ -145,7 +145,9 @@ server/              REST API and real-time server (Express, Mongoose, Socket.IO
 docker-compose.yml   local development services
 docs/                self-hosting guide
 ```
+ For the complete folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+ 
 ## Self-hosting
 
 Kalamio ships as two Docker images, the API ([`server/Dockerfile`](server/Dockerfile)) and the web
