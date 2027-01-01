@@ -145,7 +145,8 @@ server/              REST API and real-time server (Express, Mongoose, Socket.IO
 docker-compose.yml   local development services
 docs/                self-hosting guide
 ```
- For the complete folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+For the complete folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md#project-structure).
 
 ## Self-hosting
 
