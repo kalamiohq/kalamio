@@ -188,7 +188,7 @@ export const getCollection = async (req, res) => {
         const blogIds = articleSlice.map(a => a.blog);
 
         const blogs = await Post.find({ _id: { $in: blogIds } })
-            .select('blog_id title banner des tags activity publishedAt text_content post_type author')
+            .select('blog_id title banner des tags activity publishedAt readTime type text_content images poll edited author')
             .populate('author', 'personal_info.fullname personal_info.username personal_info.profile_img');
 
         // Maintain order
