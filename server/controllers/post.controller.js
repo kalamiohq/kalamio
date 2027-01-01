@@ -433,7 +433,7 @@ export const deletePost = (req, res) => {
         }
 
         // Remove the deleted post from every collection that saved it
-            await Collection.updateMany(
+        await Collection.updateMany(
             { 'articles.blog': blog._id },
             [
                 { $set: { articles: { $filter: {
