@@ -46,7 +46,8 @@ vi.mock('../utils/notify.js', () => ({
     emitNotification: vi.fn(),
 }));
 
-vi.mock('../services/notification-email.service.js', () => ({
+vi.mock('../services/notification-email.service.js', async importOriginal => ({
+    ...await importOriginal(),
     deliverNotificationEmail: vi.fn(),
 }));
 
@@ -55,6 +56,7 @@ import Follow from '../Schema/Follow.js';
 import Notification from '../Schema/Notification.js';
 import User from '../Schema/User.js';
 import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import { emitNotification } from '../utils/notify.js';
 import { followUser } from './follow.controller.js';
 
 const FOLLOWER = '64b000000000000000000001';
@@ -134,6 +136,21 @@ describe('followUser and blocks', () => {
         expect(deliverNotificationEmail).toHaveBeenCalledWith(
             { type: 'follow', notification_for: TARGET, user: FOLLOWER },
             { recipient: targetUser },
+        );
+    });
+
+    it('still follows and delivers independently configured email when in-app is off', async () => {
+        const recipient = { ...targetUser, notification_preferences: { follow: { in_app: false, email: true } } };
+        User.findById.mockReturnValue({ select: () => Promise.resolve(recipient) });
+
+        expect(await runFollowUser(FOLLOWER, TARGET)).toEqual({ statusCode: 200, body: { followed: true } });
+        expect(Follow.saved).toHaveLength(1);
+        expect(User.findById).toHaveBeenCalledTimes(1);
+        expect(Notification.saved).toHaveLength(0);
+        expect(emitNotification).not.toHaveBeenCalled();
+        expect(deliverNotificationEmail).toHaveBeenCalledWith(
+            { type: 'follow', notification_for: TARGET, user: FOLLOWER },
+            { recipient },
         );
     });
 

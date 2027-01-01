@@ -3,7 +3,7 @@ import User from '../Schema/User.js';
 import BlockedUser from '../Schema/BlockedUser.js';
 import Notification from '../Schema/Notification.js';
 import { emitNotification } from '../utils/notify.js';
-import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import { deliverNotificationEmail, isNotificationInAppEnabled } from '../services/notification-email.service.js';
 
 /**
  * POST /api/follow
@@ -63,9 +63,11 @@ export const followUser = async (req, res) => {
             user: follower_id,
         };
         try {
-            void new Notification(notification).save()
-                .then(() => emitNotification(req, user_id, { type: "follow" }))
-                .catch(err => console.error('[Follow] Notification error:', err.message));
+            if (isNotificationInAppEnabled(targetUser.notification_preferences, notification.type)) {
+                void new Notification(notification).save()
+                    .then(() => emitNotification(req, user_id, { type: "follow" }))
+                    .catch(err => console.error('[Follow] Notification error:', err.message));
+            }
         } catch (err) {
             console.error('[Follow] Notification error:', err.message);
         }

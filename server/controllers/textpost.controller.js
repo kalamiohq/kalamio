@@ -8,6 +8,8 @@ import {
     deliverNotificationEmail,
     isActiveNotificationRecipient,
     isNotificationEmailEnabled,
+    isNotificationInAppEnabled,
+    loadNotificationRecipient,
 } from '../services/notification-email.service.js';
 
 const MENTION_EMAIL_LIMIT = 5;
@@ -140,9 +142,11 @@ export const createTextPost = async (req, res) => {
                                 notification_for: recipient._id,
                                 user: authorId,
                             };
-                            new Notification(notification).save()
-                                .then(() => emitNotification(req, recipient._id, { type: "mention" }))
-                                .catch(err => console.error('[Mention] Notification error:', err.message));
+                            if (isNotificationInAppEnabled(recipient.notification_preferences, notification.type)) {
+                                new Notification(notification).save()
+                                    .then(() => emitNotification(req, recipient._id, { type: "mention" }))
+                                    .catch(err => console.error('[Mention] Notification error:', err.message));
+                            }
                             if (
                                 emailJobs.length < MENTION_EMAIL_LIMIT
                                 && isActiveNotificationRecipient(recipient.account_status)
@@ -220,13 +224,18 @@ export const votePoll = (req, res) => {
                                 user: user_id,
                                 option_index,
                             };
-                        await Promise.all([
-                            Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" }).then(existing => {
-                                if (!existing) return new Notification(notification).save()
-                                    .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }));
-                            }).catch(err => console.error('[PollVote] Notification error:', err.message)),
-                            deliverNotificationEmail(notification, { post }),
-                        ]);
+                        const recipient = await loadNotificationRecipient(post.author);
+                        if (recipient) {
+                            await Promise.all([
+                                isNotificationInAppEnabled(recipient.notification_preferences, notification.type)
+                                    ? Notification.findOne({ user: user_id, blog: post._id, type: "poll_vote" }).then(existing => {
+                                        if (!existing) return new Notification(notification).save()
+                                            .then(() => emitNotification(req, post.author, { type: "poll_vote", blog_id }));
+                                    }).catch(err => console.error('[PollVote] Notification error:', err.message))
+                                    : null,
+                                deliverNotificationEmail(notification, { recipient, post }),
+                            ]);
+                        }
                     } catch (err) {
                         console.error('[PollVote] Notification error:', err.message);
                     }

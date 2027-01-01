@@ -8,28 +8,45 @@ vi.mock('../Schema/Post.js', () => ({
 }))
 
 vi.mock('../Schema/User.js', () => ({
-  default: { findOneAndUpdate: vi.fn() },
+  default: { findOneAndUpdate: vi.fn(), findById: vi.fn() },
 }))
 
-vi.mock('../Schema/Notification.js', () => ({
-  default: { deleteMany: vi.fn() },
-}))
+const notificationSaved = vi.hoisted(() => vi.fn())
+
+vi.mock('../Schema/Notification.js', () => {
+  class Notification {
+    constructor(doc) { this.doc = doc }
+    save() {
+      notificationSaved(this.doc)
+      return Promise.resolve(this.doc)
+    }
+  }
+  Notification.deleteMany = vi.fn()
+  return { default: Notification }
+})
 
 vi.mock('../Schema/Like.js', () => ({
-  default: { deleteMany: vi.fn() },
+  default: { deleteMany: vi.fn(), updateOne: vi.fn() },
 }))
 
 vi.mock('../Schema/Comment.js', () => ({
   default: { deleteMany: vi.fn() },
 }))
 vi.mock('../config/s3.js', () => ({ deleteMultipleFromS3: vi.fn() }))
+vi.mock('../utils/notify.js', () => ({ emitNotification: vi.fn(), emitBlogUpdate: vi.fn() }))
+vi.mock('../services/notification-email.service.js', async importOriginal => ({
+  ...await importOriginal(),
+  deliverNotificationEmail: vi.fn(),
+}))
 
 import Post from '../Schema/Post.js'
 import User from '../Schema/User.js'
 import Notification from '../Schema/Notification.js'
 import Like from '../Schema/Like.js'
 import Comment from '../Schema/Comment.js'
-import { getPostActivity, deletePost } from './post.controller.js'
+import { emitNotification, emitBlogUpdate } from '../utils/notify.js'
+import { deliverNotificationEmail } from '../services/notification-email.service.js'
+import { getPostActivity, deletePost, likePost } from './post.controller.js'
 
 const mockRes = () => {
   const res = {}
@@ -124,5 +141,65 @@ describe('deletePost', () => {
       expect(res.status).toHaveBeenCalledWith(200)
       expect(res.json).toHaveBeenCalledWith({ status: 'done' })
     })
+  })
+})
+
+describe('likePost notification preferences', () => {
+  const blog = { _id: 'post-1', author: 'author-1', activity: { total_likes: 1 } }
+  const req = { user: 'reader-1', body: { _id: blog._id, isLikedByUser: false } }
+  const notification = { type: 'like', blog: blog._id, notification_for: blog.author, user: req.user }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    Like.updateOne.mockResolvedValue({ upsertedCount: 1 })
+    Post.findOneAndUpdate.mockResolvedValue(blog)
+  })
+
+  it.each([
+    { like: { in_app: false, email: true } },
+    { mute_all: true, like: { in_app: true, email: true } },
+  ])('skips inbox and socket notifications for %j without changing engagement or the email path', async preferences => {
+    const recipient = { personal_info: { email: 'author@example.test' }, account_status: { status: 'active' }, notification_preferences: preferences }
+    const select = vi.fn(() => ({ lean: () => Promise.resolve(recipient) }))
+    User.findById.mockReturnValue({ select })
+    const res = mockRes()
+
+    await likePost(req, res)
+
+    expect(User.findById).toHaveBeenCalledExactlyOnceWith(blog.author)
+    expect(select).toHaveBeenCalledWith('personal_info.email notification_preferences account_status.status')
+    expect(notificationSaved).not.toHaveBeenCalled()
+    expect(emitNotification).not.toHaveBeenCalled()
+    expect(deliverNotificationEmail).toHaveBeenCalledWith(notification, { recipient, post: blog })
+    expect(emitBlogUpdate).toHaveBeenCalledWith(req, blog._id, { total_likes: 1 })
+    expect(res.status).toHaveBeenCalledWith(200)
+    expect(res.json).toHaveBeenCalledWith({ liked_by_user: true, total_likes: 1 })
+  })
+
+  it('keeps the like committed when recipient lookup fails, without bypassing preferences', async () => {
+    User.findById.mockReturnValue({ select: () => ({ lean: () => Promise.reject(new Error('lookup failed')) }) })
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = mockRes()
+    try {
+      await likePost(req, res)
+      expect(res.status).toHaveBeenCalledWith(200)
+      expect(res.json).toHaveBeenCalledWith({ liked_by_user: true, total_likes: 1 })
+      expect(notificationSaved).not.toHaveBeenCalled()
+      expect(emitNotification).not.toHaveBeenCalled()
+      expect(deliverNotificationEmail).not.toHaveBeenCalled()
+    } finally {
+      error.mockRestore()
+    }
+  })
+
+  it('still saves and emits likes for existing accounts with no preferences', async () => {
+    const recipient = { personal_info: { email: 'author@example.test' }, account_status: { status: 'active' } }
+    User.findById.mockReturnValue({ select: () => ({ lean: () => Promise.resolve(recipient) }) })
+
+    await likePost(req, mockRes())
+
+    expect(notificationSaved).toHaveBeenCalledWith(notification)
+    expect(emitNotification).toHaveBeenCalledWith(req, blog.author, { type: 'like' })
+    expect(deliverNotificationEmail).toHaveBeenCalledWith(notification, { recipient, post: blog })
   })
 })

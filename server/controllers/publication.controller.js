@@ -6,7 +6,7 @@ import Post from '../Schema/Post.js';
 import Blog from '../Schema/Blog.js';
 import TextPost from '../Schema/TextPost.js';
 import { emitNotification } from '../utils/notify.js';
-import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import { deliverNotificationEmail, isNotificationInAppEnabled, loadNotificationRecipient } from '../services/notification-email.service.js';
 
 // ────────────────────────────────────────────────────────
 // PUBLICATION CRUD
@@ -415,14 +415,19 @@ export const subscribe = async (req, res) => {
                 notification_for: publication.owner,
                 user: subscriber_id,
             };
-            try {
-                void new Notification(notification).save()
-                    .then(() => emitNotification(req, publication.owner, { type: "subscribe" }))
-                    .catch(err => console.error('[Publication] Notification error:', err.message));
-            } catch (err) {
-                console.error('[Publication] Notification error:', err.message);
+            const recipient = await loadNotificationRecipient(publication.owner);
+            if (recipient) {
+                try {
+                    if (isNotificationInAppEnabled(recipient.notification_preferences, notification.type)) {
+                        void new Notification(notification).save()
+                            .then(() => emitNotification(req, publication.owner, { type: "subscribe" }))
+                            .catch(err => console.error('[Publication] Notification error:', err.message));
+                    }
+                } catch (err) {
+                    console.error('[Publication] Notification error:', err.message);
+                }
+                await deliverNotificationEmail(notification, { recipient, publication });
             }
-            await deliverNotificationEmail(notification, { publication });
         }
 
         return res.status(200).json({ subscribed: true });

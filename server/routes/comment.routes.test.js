@@ -9,6 +9,7 @@ const db = vi.hoisted(() => ({
   notificationSaved: vi.fn(),
   Comment: { exists: vi.fn(), findOne: vi.fn(), findOneAndUpdate: vi.fn(), findOneAndDelete: vi.fn() },
   Post: { findById: vi.fn(), findOneAndUpdate: vi.fn() },
+  User: { findById: vi.fn() },
   Notification: { findOneAndUpdate: vi.fn(), findOneAndDelete: vi.fn() },
   Like: { deleteMany: vi.fn() },
 }))
@@ -34,11 +35,13 @@ vi.mock('../Schema/Notification.js', () => {
   return { default: Object.assign(Notification, db.Notification) }
 })
 vi.mock('../Schema/Post.js', () => ({ default: db.Post }))
+vi.mock('../Schema/User.js', () => ({ default: db.User }))
 vi.mock('../Schema/Like.js', () => ({ default: db.Like }))
 vi.mock('../utils/notify.js', () => ({ emitNotification: vi.fn(), emitBlogUpdate: vi.fn() }))
 // The feed-cache flush has its own tests (middleware/cache.test.js). Here it would call Upstash.
 vi.mock('../middleware/cache.js', () => ({ invalidateCacheOnWrite: () => (req, res, next) => next() }))
 
+import { emitNotification, emitBlogUpdate } from '../utils/notify.js'
 import commentRoutes from './comment.routes.js'
 
 const app = express().use(express.json()).use('/api/v1', commentRoutes)
@@ -59,6 +62,7 @@ describe('comment routes', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    db.User.findById.mockReturnValue({ select: () => ({ lean: () => Promise.resolve({}) }) })
     db.Post.findById.mockReturnValue(query({ _id: 'post-1', author: 'author-1' }))
     db.Post.findOneAndUpdate.mockResolvedValue({ _id: 'post-1', activity: { total_comments: 1 } })
     db.Comment.exists.mockResolvedValue({ _id: 'parent-1' })
@@ -89,6 +93,21 @@ describe('comment routes', () => {
 
       expect(res.status).toBe(200)
       expect(db.commentSaved).toHaveBeenCalledWith(expect.objectContaining({ blog_author: 'author-1' }))
+    })
+
+    it.each([
+      ['comment', 'author-1', {}],
+      ['reply', 'parent-author', { replying_to: 'parent-1' }],
+    ])('suppresses muted %s notifications but still saves the comment', async (type, recipientId, extra) => {
+      db.User.findById.mockReturnValue(query({ notification_preferences: { [type]: { in_app: false } } }))
+      const res = await send('add-comment', { _id: 'post-1', comment: 'Nice post', ...extra })
+
+      expect(res.status).toBe(200)
+      expect(db.commentSaved).toHaveBeenCalled()
+      expect(db.User.findById).toHaveBeenCalledWith(recipientId)
+      expect(db.notificationSaved).not.toHaveBeenCalled()
+      expect(emitNotification).not.toHaveBeenCalled()
+      expect(emitBlogUpdate).toHaveBeenCalled()
     })
 
     it('returns 404 and saves nothing for a post that does not exist', async () => {
