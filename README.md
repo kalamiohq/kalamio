@@ -146,7 +146,7 @@ docker-compose.yml   local development services
 docs/                self-hosting guide
 ```
 
-For the complete folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md#project-structure).
+For a more detailed folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md#project-structure).
 
 ## Self-hosting
 
