@@ -173,6 +173,13 @@ contribution post. See [Share your contribution](CONTRIBUTING.md#share-your-cont
 - **LinkedIn:** follow [Kalamio](https://www.linkedin.com/company/kalamio), and its founder [Harish Sehlangia](https://linkedin.com/in/harishsehlangia)
 - **X:** [@kalamiohq](https://x.com/kalamiohq), and [@harishsehlangia](https://x.com/harishsehlangia)
 
+## Contributors
+
+Thank you to everyone who helps improve Kalamio. See [CONTRIBUTING.md](CONTRIBUTING.md) to get
+started.
+
+[![Contributors](https://contrib.rocks/image?repo=kalamiohq/kalamio)](https://github.com/kalamiohq/kalamio/graphs/contributors)
+
 ## Security
 
 Please report security vulnerabilities privately, never in public issues.
