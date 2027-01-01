@@ -2818,12 +2818,27 @@
         z-index: 20;
         background: rgb(var(--c-white));
         will-change: top;
-        padding: 16px 28px 0;
+        padding: 16px 28px 10px;
+        border-bottom: 1px solid transparent;
     }
 
     @media (max-width: 1023px) {
         .feed-sticky-header {
             padding: 0;
+            border-bottom: 0;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .feed-sticky-header.is-scrolled {
+            border-bottom-color: rgb(var(--c-border));
+        }
+    }
+
+    /* On phones the tabs are fixed on their own, so they carry the divider */
+    @media (max-width: 1023px) {
+        .feed-sticky-header.is-scrolled .category-tabs {
+            border-bottom: 1px solid rgb(var(--c-border));
         }
     }
 
