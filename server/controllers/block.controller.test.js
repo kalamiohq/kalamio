@@ -9,6 +9,8 @@ vi.mock('../Schema/BlockedUser.js', () => {
             return Promise.resolve(this);
         }
     }
+    BlockedUser.findOneAndDelete = vi.fn();
+    BlockedUser.exists = vi.fn();
     return { default: BlockedUser };
 });
 
@@ -24,11 +26,12 @@ vi.mock('../Schema/User.js', () => ({
     },
 }));
 
+import BlockedUser from '../Schema/BlockedUser.js';
 import Follow from '../Schema/Follow.js';
 import User from '../Schema/User.js';
-import { blockUser } from './block.controller.js';
+import { blockUser, isBlocked, unblockUser } from './block.controller.js';
 
-const runBlockUser = async (userId, targetId) => {
+const runHandler = async (handler, userId, targetId) => {
     let statusCode = 200;
     let body;
     const res = {
@@ -41,9 +44,11 @@ const runBlockUser = async (userId, targetId) => {
             return res;
         },
     };
-    await blockUser({ user: userId, body: { user_id: targetId } }, res);
+    await handler({ user: userId, body: { user_id: targetId } }, res);
     return { statusCode, body };
 };
+
+const runBlockUser = (userId, targetId) => runHandler(blockUser, userId, targetId);
 
 describe('blockUser follow count updates', () => {
     beforeEach(() => {
@@ -151,6 +156,41 @@ describe('blockUser follow count updates', () => {
         });
         expect(User.findByIdAndUpdate).toHaveBeenCalledWith('user-b', {
             $inc: { 'account_info.total_followers': -1 },
+        });
+    });
+});
+
+describe('unblockUser and isBlocked target_id validation', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('returns 400 without querying DB when target_id is missing or not a string', async () => {
+        for (const badId of [undefined, null, '', 123, { $ne: null }]) {
+            expect(await runHandler(unblockUser, 'user-a', badId)).toEqual({
+                statusCode: 400,
+                body: { error: 'User ID is required' },
+            });
+            expect(await runHandler(isBlocked, 'user-a', badId)).toEqual({
+                statusCode: 400,
+                body: { error: 'User ID is required' },
+            });
+        }
+        expect(BlockedUser.findOneAndDelete).not.toHaveBeenCalled();
+        expect(BlockedUser.exists).not.toHaveBeenCalled();
+    });
+
+    it('preserves normal behavior for valid string target_id', async () => {
+        BlockedUser.findOneAndDelete.mockResolvedValue({ blocker: 'user-a', blocked: 'user-b' });
+        BlockedUser.exists.mockResolvedValueOnce({ _id: 'block-1' });
+
+        expect(await runHandler(unblockUser, 'user-a', 'user-b')).toEqual({
+            statusCode: 200,
+            body: { blocked: false },
+        });
+        expect(await runHandler(isBlocked, 'user-a', 'user-b')).toEqual({
+            statusCode: 200,
+            body: { is_blocked: true, direction: 'blocker' },
         });
     });
 });
