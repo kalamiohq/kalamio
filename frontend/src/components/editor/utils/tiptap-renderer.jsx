@@ -1,4 +1,5 @@
 import LazyEmbed from './LazyEmbed';
+import CodeBlockDisplay from './CodeBlockDisplay';
 import { common, createLowlight } from 'lowlight';
 import { toHtml } from 'hast-util-to-html';
 import { cdnUrl } from '../../../common/cdn';
@@ -159,12 +160,12 @@ const renderNode = (node, index) => {
             }
 
             return (
-                <pre key={index} className="code-block">
-                    <code
-                        className={lang ? `language-${lang}` : undefined}
-                        dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-                    />
-                </pre>
+                <CodeBlockDisplay
+                    key={index}
+                    lang={lang}
+                    code={code}
+                    highlightedHtml={highlightedHtml}
+                />
             );
         }
 
