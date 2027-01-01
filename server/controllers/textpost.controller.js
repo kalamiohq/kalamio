@@ -14,6 +14,27 @@ const MENTION_EMAIL_LIMIT = 5;
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
+const isSamePoll = (storedPoll, incomingPoll) => {
+    if (!storedPoll || !incomingPoll) return !storedPoll && !incomingPoll;
+
+    const storedOptions = storedPoll.options || [];
+    const incomingOptions = incomingPoll.options || [];
+
+    if ((storedPoll.question || '') !== (incomingPoll.question || '')) {
+        return false;
+    }
+    if (storedOptions.length !== incomingOptions.length) {
+        return false;
+    }
+    return storedOptions.every((opt, index) => (opt.text || '') === (incomingOptions[index].text || ''));
+};
+
+const pollHasVotes = (poll) => {
+    if (!poll) return false;
+    if ((poll.total_votes || 0) > 0) return true;
+    return (poll.options || []).some(opt => (opt.votes || 0) > 0);
+};
+
 // Create or update a text post
 export const createTextPost = async (req, res) => {
 
@@ -73,10 +94,22 @@ export const createTextPost = async (req, res) => {
 
             const shouldBeDraft = existingPost.draft ? Boolean(draft) : false;
 
+            // Keep stored poll and its tally untouched when the edited post carries the same poll.
+            // Once votes exist, reject edits that alter or remove the poll so tally and PollVote
+            // records can't drift apart.
+            let nextPoll = poll || undefined;
+            if (existingPost.poll) {
+                if (isSamePoll(existingPost.poll, poll)) {
+                    nextPoll = existingPost.poll;
+                } else if (pollHasVotes(existingPost.poll)) {
+                    return res.status(400).json({ error: "Cannot edit a poll after votes have been cast" });
+                }
+            }
+
             let updateData = {
                 text_content,
                 images: images || [],
-                poll: poll || undefined,
+                poll: nextPoll,
                 draft: shouldBeDraft,
                 edited: true
             };
