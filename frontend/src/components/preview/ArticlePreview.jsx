@@ -2,24 +2,10 @@ import Avatar from "../Avatar";
 import Icon from "../Icon";
 import BlogContent from "../blog-content.component";
 import { cdnUrl } from "../../common/cdn";
+import { estimateReadTime } from "../../common/read-time";
 
 // Normalize the editor/content shape ({doc} or [{doc}]) to the doc node.
 const asDoc = (content) => (Array.isArray(content) ? content[0] : content);
-
-// Rough client-side read-time (~200 wpm) from the Tiptap doc, purely for the preview meta line.
-const estimateReadTime = (content) => {
-    const doc = asDoc(content);
-    if (!doc || typeof doc !== "object") return 1;
-    let text = "";
-    const walk = (node) => {
-        if (!node) return;
-        if (node.type === "text" && node.text) text += node.text + " ";
-        (node.content || []).forEach(walk);
-    };
-    walk(doc);
-    const words = text.trim().split(/\s+/).filter(Boolean).length;
-    return Math.max(1, Math.round(words / 200));
-};
 
 const hasContent = (content) => {
     const doc = asDoc(content);
@@ -95,7 +81,7 @@ const ArticlePreview = ({ blog }) => {
                         <p className="article-preview__author-name">{info.fullname || "You"}</p>
                         <p className="article-preview__author-meta">
                             <Icon name="edit_note" className="text-base" />
-                            Draft preview · {estimateReadTime(content)} min read
+                            Draft preview · {estimateReadTime(content, title, des)} min read
                         </p>
                     </div>
                 </div>

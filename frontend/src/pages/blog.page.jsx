@@ -440,7 +440,7 @@ const BlogPage = () => {
                                     {tags && tags.length > 0 && (
                                         <div className="flex flex-wrap gap-2 mb-8">
                                             {tags.map((tag, i) => (
-                                                <Link key={i} to={`/search/${encodeURIComponent(tag)}`} className="text-xs font-medium px-3 py-1 rounded-full text-dark-grey bg-grey hover:text-black transition-colors">#{tag}</Link>
+                                                <Link key={i} to={`/search/${encodeURIComponent(tag)}`} className="touch-target-24 text-xs font-medium px-3 py-1 rounded-full text-dark-grey bg-grey hover:text-black transition-colors">#{tag}</Link>
                                             ))}
                                         </div>
                                     )}
@@ -452,14 +452,14 @@ const BlogPage = () => {
                                         <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:self-stretch gap-1.5 sm:gap-4">
                                             <div className="flex flex-col min-w-0">
                                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                    <Link to={`/user/${author_username}`} className="font-semibold text-black capitalize hover:underline">
+                                                    <Link to={`/user/${author_username}`} className="touch-target-24 font-semibold text-black capitalize hover:underline">
                                                         {fullname}
                                                     </Link>
                                                     {!isDraft && blog.author._id && (
                                                         <FollowButton targetUserId={blog.author._id} size="sm" />
                                                     )}
                                                 </div>
-                                                <Link to={`/user/${author_username}`} className="text-dark-grey text-sm hover:text-black transition-colors w-fit">
+                                                <Link to={`/user/${author_username}`} className="touch-target-24 text-dark-grey text-sm hover:text-black transition-colors w-fit">
                                                     @{author_username}
                                                 </Link>
                                                 {publication && (

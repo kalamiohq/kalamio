@@ -235,3 +235,82 @@ describe('read-time: duplicated copy stays in sync', () => {
         expect(fs.readFileSync(frontendCopy, 'utf8')).toBe(fs.readFileSync(serverCopy, 'utf8'));
     });
 });
+
+describe('Tiptap inline formatting', () => {
+    const text = (value, marks = []) => ({
+        type: 'text',
+        text: value,
+        marks,
+    });
+
+    const paragraph = (...content) => ({
+        type: 'paragraph',
+        content,
+    });
+
+    it('preserves reading time when bold formatting splits a word', () => {
+        const prefix = 'word '.repeat(355);
+
+        const plain = doc(paragraph(text(prefix + 'Kalamio')));
+
+        const formatted = doc(paragraph(
+            text(prefix),
+            text('Kala', [{ type: 'bold' }]),
+            text('mio'),
+        ));
+
+        const result = analyzeReadTime(formatted);
+
+        expect(result).toEqual(analyzeReadTime(plain));
+        expect(result.tally.proseWords).toBe(356);
+        expect(result.minutes).toBe(1);
+    });
+
+    it('counts a word split across multiple inline marks once', () => {
+        const formatted = doc(paragraph(
+            text('Ka', [{ type: 'bold' }]),
+            text('la', [{ type: 'italic' }]),
+            text('mio'),
+        ));
+
+        expect(analyzeReadTime(formatted).tally.proseWords).toBe(1);
+    });
+
+    it('preserves whitespace between differently formatted words', () => {
+        const content = doc(paragraph(
+            text('Hello ', [{ type: 'bold' }]),
+            text('world', [{ type: 'italic' }]),
+        ));
+
+        expect(analyzeReadTime(content).tally.proseWords).toBe(2);
+    });
+
+    it('keeps words separated across hard breaks', () => {
+        const content = doc(paragraph(
+            text('Hello'),
+            { type: 'hardBreak' },
+            text('world'),
+        ));
+
+        expect(analyzeReadTime(content).tally.proseWords).toBe(2);
+    });
+
+    it('keeps words separated across paragraphs', () => {
+        const content = doc(
+            paragraph(text('Hello')),
+            paragraph(text('world')),
+        );
+
+        expect(analyzeReadTime(content).tally.proseWords).toBe(2);
+    });
+
+    it('preserves word boundaries around inline mentions', () => {
+        const content = doc(paragraph(
+            text('Hello'),
+            { type: 'mention', attrs: { label: 'Ayush' } },
+            text('world'),
+        ));
+
+        expect(analyzeReadTime(content).tally.proseWords).toBe(3);
+    });
+});

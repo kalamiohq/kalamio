@@ -11,17 +11,22 @@ export const hasHistoryGap = (current, newest) => {
 };
 
 /**
- * Merge page 1 into what's on screen: known messages take the fresh copy (it may carry a read
- * receipt we missed), unknown ones go on the end. A gap replaces the list instead.
+ * Merge page 1 into the on-screen messages, keeping fresh server copies for
+ * read receipts and restoring chronological order when live messages arrive
+ * during the request. A gap replaces the list instead.
  */
 export const mergeNewestMessages = (current, newest) => {
     if (hasHistoryGap(current, newest)) return newest;
-    const fresh = new Map(newest.map((m) => [m._id, m]));
-    const onScreen = new Set(current.map((m) => m._id));
-    return [
-        ...current.map((m) => fresh.get(m._id) ?? m),
-        ...newest.filter((m) => !onScreen.has(m._id)),
-    ];
+
+    const merged = new Map(current.map((m) => [m._id, m]));
+
+    for (const message of newest) {
+        merged.set(message._id, message);
+    }
+
+    return [...merged.values()].sort(
+        (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt),
+    );
 };
 
 /** Append a message unless a reload after a reconnect already brought it in. */

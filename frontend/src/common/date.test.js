@@ -85,12 +85,20 @@ describe('date helpers', () => {
       expect(getRelativeTime(new Date(fixedNow.getTime() - 59999))).toBe('just now')
     })
 
-    it('returns "just now" for future dates (unusual input where diffMin < 1)', () => {
-      expect(getRelativeTime(new Date(fixedNow.getTime() + 10 * 1000))).toBe('just now') // 10s in future
-      expect(getRelativeTime(new Date(fixedNow.getTime() + 60 * 60 * 1000))).toBe('just now') // 1hr in future
-      expect(getRelativeTime(new Date(fixedNow.getTime() + 24 * 60 * 60 * 1000))).toBe('just now') // 1 day in future
-      expect(getRelativeTime(new Date(2099, 0, 1))).toBe('just now')
-    })
+    it('returns "just now" for timestamps slightly in the future', () => {
+            expect(getRelativeTime(new Date(fixedNow.getTime() + 10 * 1000))).toBe('just now') // 10s in future
+            expect(getRelativeTime(new Date(fixedNow.getTime() + 60 * 1000))).toBe('just now') // 1 min in future
+        })
+
+        it('returns the calendar date for timestamps well in the future', () => {
+            expect(getRelativeTime(new Date(fixedNow.getTime() + 2 * 24 * 60 * 60 * 1000))).toBe('17 Jun') // 2 days in future
+            expect(getRelativeTime(new Date(2099, 0, 1))).toBe('1 Jan')
+        })
+
+        it('returns an empty label for invalid timestamps', () => {
+            expect(getRelativeTime('not a date')).toBe('')
+            expect(getRelativeTime(undefined)).toBe('')
+        })
 
     it('returns minutes ago for times between 1 and 59 minutes ago', () => {
       expect(getRelativeTime(new Date(fixedNow.getTime() - 60 * 1000))).toBe('1m ago') // exact 1 min
