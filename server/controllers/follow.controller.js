@@ -1,5 +1,6 @@
 import Follow from '../Schema/Follow.js';
 import User from '../Schema/User.js';
+import BlockedUser from '../Schema/BlockedUser.js';
 import Notification from '../Schema/Notification.js';
 import { emitNotification } from '../utils/notify.js';
 import { deliverNotificationEmail } from '../services/notification-email.service.js';
@@ -13,7 +14,7 @@ export const followUser = async (req, res) => {
         const follower_id = req.user;
         const { user_id } = req.body;
 
-        if (!user_id) {
+        if (!user_id || typeof user_id !== 'string') {
             return res.status(400).json({ error: "User ID is required" });
         }
 
@@ -21,10 +22,24 @@ export const followUser = async (req, res) => {
             return res.status(400).json({ error: "You cannot follow yourself" });
         }
 
-        // Verify target user exists
-        const targetUser = await User.findById(user_id).select("_id personal_info.email account_status.status notification_preferences");
+        // Verify target user exists, and that neither user has blocked the other. Blocking removes
+        // follows in both directions (block.controller.js) and the block dialog says "They won't be
+        // able to follow you", so a block in either direction also stops a new follow. Both lookups
+        // run at once to keep this to one round trip.
+        const [targetUser, blocked] = await Promise.all([
+            User.findById(user_id).select("_id personal_info.email account_status.status notification_preferences"),
+            BlockedUser.exists({
+                $or: [
+                    { blocker: follower_id, blocked: { $eq: user_id } },
+                    { blocker: { $eq: user_id }, blocked: follower_id }
+                ]
+            }),
+        ]);
         if (!targetUser) {
             return res.status(404).json({ error: "User not found" });
+        }
+        if (blocked) {
+            return res.status(403).json({ error: "Cannot follow this user" });
         }
 
         // Idempotent: if already following, return success
