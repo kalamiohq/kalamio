@@ -271,7 +271,14 @@ export const bulkDeleteBlogs = async (req, res) => {
         Like.deleteMany({ blog: { $in: post_ids } }),
         Collection.updateMany(
             { 'articles.blog': { $in: post_ids } },
-            { $pull: { articles: { blog: { $in: post_ids } } }, $inc: { total_articles: -1 } }
+            [
+                { $set: { articles: { $filter: {
+                    input: '$articles',
+                    cond: { $not: [{ $in: ['$$this.blog', post_ids] }] }
+                } } } },
+                { $set: { total_articles: { $size: '$articles' } } }
+            ],
+            { updatePipeline: true }
         ),
         Post.deleteMany({ _id: { $in: post_ids } }),
         ...Array.from(pubDecrements, ([pubId, n]) =>

@@ -3,6 +3,7 @@ import User from '../Schema/User.js';
 import Notification from '../Schema/Notification.js';
 import Like from '../Schema/Like.js';
 import Comment from '../Schema/Comment.js';
+import Collection from '../Schema/Collection.js';
 import Publication from '../Schema/Publication.js';
 import { escapeRegex } from '../utils/helpers.js';
 import { deleteMultipleFromS3 } from '../config/s3.js';
@@ -430,6 +431,19 @@ export const deletePost = (req, res) => {
             await Publication.findByIdAndUpdate(blog.publication, { $inc: { total_posts: -1 } })
                 .catch(err => req.log?.error({ err }, 'publication count update error'));
         }
+
+        // Remove the deleted post from every collection that saved it
+        await Collection.updateMany(
+            { 'articles.blog': blog._id },
+            [
+                { $set: { articles: { $filter: {
+                    input: '$articles',
+                    cond: { $ne: ['$$this.blog', blog._id] }
+                } } } },
+                { $set: { total_articles: { $size: '$articles' } } }
+            ],
+            { updatePipeline: true }
+        ).catch(err => req.log?.error({ err }, 'collection update error'));
 
         // Collect all S3 image URLs from the post
         const imageUrls = [];
