@@ -11,7 +11,7 @@ export const blockUser = async (req, res) => {
         const user_id = req.user;
         const { user_id: target_id } = req.body;
 
-        if (!target_id) {
+        if (!target_id || typeof target_id !== 'string') {
             return res.status(400).json({ error: "User ID is required" });
         }
 
@@ -70,7 +70,7 @@ export const unblockUser = async (req, res) => {
         const user_id = req.user;
         const { user_id: target_id } = req.body;
 
-        if (!target_id) {
+        if (!target_id || typeof target_id !== 'string') {
             return res.status(400).json({ error: "User ID is required" });
         }
 
@@ -144,7 +144,7 @@ export const isBlocked = async (req, res) => {
         const user_id = req.user;
         const { user_id: target_id } = req.body;
 
-        if (!target_id) {
+        if (!target_id || typeof target_id !== 'string') {
             return res.status(400).json({ error: "User ID is required" });
         }
 

@@ -51,6 +51,15 @@ describe('blockUser follow count updates', () => {
         User.findByIdAndUpdate.mockResolvedValue({});
     });
 
+    it('returns 400 when target_id is missing or not a string', async () => {
+        for (const badId of [undefined, null, '', 123, { $ne: null }]) {
+            const res = await runBlockUser('user-a', badId);
+            expect(res).toEqual({ statusCode: 400, body: { error: 'User ID is required' } });
+        }
+        expect(Follow.findOneAndDelete).not.toHaveBeenCalled();
+        expect(User.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
     it('does not decrement any counts when neither user follows the other', async () => {
         Follow.findOneAndDelete.mockResolvedValue(null);
 
