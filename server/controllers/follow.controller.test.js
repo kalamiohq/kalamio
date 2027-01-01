@@ -159,6 +159,16 @@ describe('followUser and blocks', () => {
         expectNoFollow();
     });
 
+    it('returns 400 when user_id is missing or not a string', async () => {
+        for (const badId of [undefined, null, '', 123, { $ne: null }]) {
+            const res = await runFollowUser(FOLLOWER, badId);
+            expect(res).toEqual({ statusCode: 400, body: { error: 'User ID is required' } });
+        }
+        expect(User.findById).not.toHaveBeenCalled();
+        expect(BlockedUser.exists).not.toHaveBeenCalled();
+        expectNoFollow();
+    });
+
     it('still answers 404 for a user that does not exist', async () => {
         User.findById.mockReturnValue({ select: () => Promise.resolve(null) });
 

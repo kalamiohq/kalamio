@@ -14,7 +14,7 @@ export const followUser = async (req, res) => {
         const follower_id = req.user;
         const { user_id } = req.body;
 
-        if (!user_id) {
+        if (!user_id || typeof user_id !== 'string') {
             return res.status(400).json({ error: "User ID is required" });
         }
 
