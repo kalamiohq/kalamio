@@ -8,7 +8,7 @@ import Publication from '../Schema/Publication.js';
 import { escapeRegex } from '../utils/helpers.js';
 import { deleteMultipleFromS3 } from '../config/s3.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
-import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import { deliverNotificationEmail, isNotificationInAppEnabled, loadNotificationRecipient } from '../services/notification-email.service.js';
 import jwt from 'jsonwebtoken';
 import { AUTH } from '../constants/auth.constants.js';
 
@@ -243,10 +243,15 @@ export const likePost = async (req, res) => {
             // destroys the like, so a self-like simply gets no notification at all.
             if (String(blog.author) !== String(user_id)) {
                 const notification = { type: "like", blog: _id, notification_for: blog.author, user: user_id };
-                await Promise.all([
-                    new Notification(notification).save().then(() => emitNotification(req, blog.author, { type: "like" })),
-                    deliverNotificationEmail(notification, { post: blog }),
-                ]);
+                const recipient = await loadNotificationRecipient(blog.author);
+                if (recipient) {
+                    await Promise.all([
+                        isNotificationInAppEnabled(recipient.notification_preferences, notification.type)
+                            ? new Notification(notification).save().then(() => emitNotification(req, blog.author, { type: "like" }))
+                            : null,
+                        deliverNotificationEmail(notification, { recipient, post: blog }),
+                    ]);
+                }
             }
 
             emitBlogUpdate(req, blog._id, { total_likes: blog.activity.total_likes });

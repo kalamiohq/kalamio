@@ -39,6 +39,9 @@ let redisClient;
 export const isNotificationEmailEnabled = (preferences, type) =>
     Boolean(preferences?.mute_all !== true && (preferences?.[type]?.email ?? DEFAULT_EMAIL_PREFERENCES[type]) === true);
 
+export const isNotificationInAppEnabled = (preferences, type) =>
+    preferences?.mute_all !== true && (preferences?.[type]?.in_app ?? true) === true;
+
 export const getNotificationEmailDailyLimit = (value = process.env.NOTIFICATION_EMAIL_DAILY_LIMIT) => {
     const parsed = Number.parseInt(value, 10);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_DAILY_LIMIT;
@@ -109,6 +112,20 @@ const withTimeout = (work) => {
     });
 };
 
+const findNotificationRecipient = (recipientId) =>
+    User.findById(recipientId)
+        .select('personal_info.email notification_preferences account_status.status').lean();
+
+// A failed notification lookup must not turn an already-saved interaction into a failed request.
+export const loadNotificationRecipient = async (recipientId) => {
+    try {
+        return await withTimeout(async () => findNotificationRecipient(recipientId));
+    } catch (error) {
+        console.error('[Notification] Recipient lookup failed:', error.message);
+        return null;
+    }
+};
+
 const getContentDetails = (notification, actor, post, publication) => {
     const base = (process.env.FRONTEND_URL || 'https://kalamio.com').replace(/\/$/, '');
     const settingsUrl = `${base}${SETTINGS_PATH}`;
@@ -174,8 +191,7 @@ export const deliverNotificationEmail = async (notification, known = {}) => {
     try {
         return await withTimeout(async (signal) => {
             const [recipient, actor, post, publication] = await Promise.all([
-                known.recipient ?? User.findById(recipientId)
-                    .select('personal_info.email notification_preferences account_status.status').lean(),
+                known.recipient ?? findNotificationRecipient(recipientId),
                 known.actor ?? User.findById(actorId).select('personal_info.fullname personal_info.username').lean(),
                 known.post ?? findContentPost(notification, signal),
                 known.publication ?? (notification.publication

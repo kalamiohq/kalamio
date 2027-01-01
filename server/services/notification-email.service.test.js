@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deliverNotificationEmail, createInMemoryCooldownStore, getNotificationEmailDailyLimit, isActiveNotificationRecipient, isNotificationEmailEnabled, isSelfNotification } from './notification-email.service.js';
+import { deliverNotificationEmail, createInMemoryCooldownStore, getNotificationEmailDailyLimit, isActiveNotificationRecipient, isNotificationEmailEnabled, isNotificationInAppEnabled, isSelfNotification } from './notification-email.service.js';
 
 const mocks = vi.hoisted(() => ({
     send: vi.fn(),
@@ -14,7 +14,7 @@ const actor = { personal_info: { username: 'jane.doe', fullname: 'Jane Doe' } };
 const recipient = {
     account_status: { status: 'active' },
     personal_info: { email: 'reader@example.test' },
-    notification_preferences: { follow: { email: true } },
+    notification_preferences: { follow: { email: true, in_app: false } },
 };
 const notification = id => ({ type: 'follow', notification_for: id, user: 'actor' });
 
@@ -77,6 +77,25 @@ describe('notification email policy', () => {
 
 });
 
+describe('notification in-app policy', () => {
+    const types = ['like', 'comment', 'reply', 'follow', 'subscribe', 'mention', 'poll_vote', 'comment_like'];
+
+    it.each(types)('mutes %s even when individually enabled', type => {
+        expect(isNotificationInAppEnabled({ mute_all: true, [type]: { in_app: true } }, type)).toBe(false);
+    });
+
+    it.each(types)('honours the %s in-app toggle independently of email', type => {
+        expect(isNotificationInAppEnabled({ [type]: { in_app: false, email: true } }, type)).toBe(false);
+        expect(isNotificationInAppEnabled({ [type]: { in_app: true, email: false } }, type)).toBe(true);
+    });
+
+    it.each(types)('defaults %s to enabled for legacy preferences', type => {
+        expect(isNotificationInAppEnabled(undefined, type)).toBe(true);
+        expect(isNotificationInAppEnabled({}, type)).toBe(true);
+        expect(isNotificationInAppEnabled({ [type]: { email: false } }, type)).toBe(true);
+    });
+});
+
 describe('deliverNotificationEmail', () => {
     const setup = (limit = '25') => {
         vi.stubEnv('REDIS_URL', '');
@@ -84,7 +103,7 @@ describe('deliverNotificationEmail', () => {
         vi.stubEnv('NOTIFICATION_EMAIL_DAILY_LIMIT', limit);
     };
 
-    it('sends a follow email with the profile and notification settings links', async () => {
+    it('sends a follow email with in-app disabled, including the profile and settings links', async () => {
         setup();
         await expect(deliverNotificationEmail(notification('follow-recipient'), { actor, recipient }))
             .resolves.toEqual({ sent: true });

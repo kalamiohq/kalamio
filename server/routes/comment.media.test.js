@@ -21,6 +21,7 @@ const db = vi.hoisted(() => ({
   commentSaved: vi.fn(),
   Comment: { exists: vi.fn(), findOneAndUpdate: vi.fn() },
   Post: { findById: vi.fn(), findOneAndUpdate: vi.fn() },
+  User: { findById: vi.fn() },
   Notification: { findOneAndUpdate: vi.fn() },
 }))
 
@@ -41,6 +42,7 @@ vi.mock('../Schema/Notification.js', () => {
   return { default: Object.assign(Notification, db.Notification) }
 })
 vi.mock('../Schema/Post.js', () => ({ default: db.Post }))
+vi.mock('../Schema/User.js', () => ({ default: db.User }))
 vi.mock('../Schema/Like.js', () => ({ default: {} }))
 vi.mock('../utils/notify.js', () => ({ emitNotification: vi.fn(), emitBlogUpdate: vi.fn() }))
 // The feed-cache flush has its own tests (middleware/cache.test.js). Here it would call Upstash.
@@ -66,6 +68,7 @@ describe('POST /add-comment with images and a poll', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    db.User.findById.mockReturnValue({ select: () => ({ lean: () => Promise.resolve({}) }) })
     // The post and the parent comment exist, for an addComment that looks either up before saving.
     db.Post.findById.mockReturnValue({ select: () => ({ lean: () => Promise.resolve({ _id: 'post-1', author: 'author-1' }) }) })
     db.Comment.exists.mockResolvedValue({ _id: 'parent-1' })

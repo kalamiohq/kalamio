@@ -3,7 +3,7 @@ import Post from '../Schema/Post.js';
 import Notification from '../Schema/Notification.js';
 import Like from '../Schema/Like.js';
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js';
-import { deliverNotificationEmail } from '../services/notification-email.service.js';
+import { deliverNotificationEmail, isNotificationInAppEnabled, loadNotificationRecipient } from '../services/notification-email.service.js';
 import sanitizeHtml from 'sanitize-html';
 import { keyForOwnedUrl } from '../config/s3.js';
 
@@ -169,17 +169,19 @@ export const addComment = async (req, res) => {
 
         }
 
-        new Notification(notificationObj).save()
-            .then(() => {
-                if (String(notificationObj.notification_for) !== String(user_id)) {
-                    emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
-                }
-            })
-            .catch(err => console.error('[Comment] Failed to create notification:', err.message));
-        // The post author for email delivery comes from the stored post.
-        const emailRecipient = replying_to ? notificationObj.notification_for : post?.author;
-        if (emailRecipient) {
-            await deliverNotificationEmail({ ...notificationObj, notification_for: emailRecipient }, { post });
+        const recipient = await loadNotificationRecipient(notificationObj.notification_for);
+        if (recipient && isNotificationInAppEnabled(recipient.notification_preferences, notificationObj.type)) {
+            new Notification(notificationObj).save()
+                .then(() => {
+                    if (String(notificationObj.notification_for) !== String(user_id)) {
+                        emitNotification(req, notificationObj.notification_for, { type: notificationObj.type });
+                    }
+                })
+                .catch(err => console.error('[Comment] Failed to create notification:', err.message));
+        }
+        // The same stored author/parent recipient is used for both channels.
+        if (recipient && (replying_to || post?.author)) {
+            await deliverNotificationEmail(notificationObj, { recipient, post });
         }
 
         return res.status(200).json({
@@ -458,10 +460,15 @@ export const likeComment = async (req, res) => {
                     notification_for: comment.commented_by,
                     user: user_id
                 };
-                await Promise.all([
-                    new Notification(notification).save().then(() => emitNotification(req, comment.commented_by, { type: "comment_like" })),
-                    deliverNotificationEmail(notification),
-                ]);
+                const recipient = await loadNotificationRecipient(comment.commented_by);
+                if (recipient) {
+                    await Promise.all([
+                        isNotificationInAppEnabled(recipient.notification_preferences, notification.type)
+                            ? new Notification(notification).save().then(() => emitNotification(req, comment.commented_by, { type: "comment_like" }))
+                            : null,
+                        deliverNotificationEmail(notification, { recipient }),
+                    ]);
+                }
             }
             return res.status(200).json({ liked_by_user: true, total_likes: comment.activity.total_likes });
         } else {
