@@ -5683,7 +5683,10 @@
 
 /* Cards without banner — rich dark gradient */
 .reel-card:not(:has(.reel-card__bg)) {
-    background: linear-gradient(160deg, #0d0d0d 0%, #1a1a2e 50%, #16213e 100%);
+    background: linear-gradient(160deg,
+        rgb(var(--c-white)) 0%,
+        rgb(var(--c-surface)) 50%,
+        rgb(var(--c-grey)) 100%);
 }
 
 /* ── Gradient Overlays ────────────────────────────── */
@@ -5808,13 +5811,13 @@
 
 /* Liked state */
 .reel-card__action-btn--liked .material-symbols-rounded {
-    color: #ff3040;
+    color: rgb(var(--c-red));
     font-variation-settings: 'wght' 400, 'FILL' 1;
     animation: reelHeartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .reel-card__action-btn--liked > span:not(.material-symbols-rounded) {
-    color: #ff3040;
+    color: rgb(var(--c-red));
 }
 
 @keyframes reelHeartPop {
@@ -9388,7 +9391,7 @@
 .preview-reel-stage {
     min-height: 100vh;
     display: flex;
-    background: #0d0d0d;
+    background: rgb(var(--c-white));
 }
 /* The preview has no bottom tab bar, so drop the reel's ~90px bottom clearance (which exists in the
    app to sit above that bar) — otherwise the content and action rail float up, leaving a gap below
