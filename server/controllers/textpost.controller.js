@@ -14,6 +14,27 @@ const MENTION_EMAIL_LIMIT = 5;
 import { nanoid } from 'nanoid';
 import sanitizeHtml from 'sanitize-html';
 
+const isSamePoll = (storedPoll, incomingPoll) => {
+    if (!storedPoll || !incomingPoll) return !storedPoll && !incomingPoll;
+
+    const storedOptions = storedPoll.options || [];
+    const incomingOptions = incomingPoll.options || [];
+
+    if ((storedPoll.question || '') !== (incomingPoll.question || '')) {
+        return false;
+    }
+    if (storedOptions.length !== incomingOptions.length) {
+        return false;
+    }
+    return storedOptions.every((opt, index) => (opt.text || '') === (incomingOptions[index].text || ''));
+};
+
+const pollHasVotes = (poll) => {
+    if (!poll) return false;
+    if ((poll.total_votes || 0) > 0) return true;
+    return (poll.options || []).some(opt => (opt.votes || 0) > 0);
+};
+
 // Create or update a text post
 export const createTextPost = async (req, res) => {
 
@@ -76,10 +97,20 @@ export const createTextPost = async (req, res) => {
             let updateData = {
                 text_content,
                 images: images || [],
-                poll: poll || undefined,
                 draft: shouldBeDraft,
                 edited: true
             };
+
+            // Omit poll when unchanged so a vote arriving between the read and write isn't
+            // overwritten. Once votes exist, reject edits that alter or remove the poll so
+            // the tally and PollVote records can't drift apart.
+            if (existingPost.poll && isSamePoll(existingPost.poll, poll)) {
+                // Leave updateData.poll unset to preserve concurrent votes.
+            } else if (existingPost.poll && pollHasVotes(existingPost.poll)) {
+                return res.status(400).json({ error: "Cannot edit a poll after votes have been cast" });
+            } else {
+                updateData.poll = poll || undefined;
+            }
 
             // If publishing a draft, update publishedAt to now
             if (existingPost.draft && !shouldBeDraft) {
