@@ -6,6 +6,7 @@ import NoDataMessage from "../components/nodata.component";
 import LoadMoreDataBtn from "../components/load-more.component";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
+import ConfirmModal from "../components/confirm-modal.component";
 import { getDay } from "../common/date";
 import toast from "react-hot-toast";
 import { useBlockedUsers } from "../hooks/queries";
@@ -13,30 +14,44 @@ import { useBlockAction } from "../hooks/mutations";
 
 const BlockedUserCard = ({ user, blockedAt, onUnblock }) => {
     const [unblocking, setUnblocking] = useState(false);
+    const [showUnblockConfirm, setShowUnblockConfirm] = useState(false);
     const { personal_info: { fullname, username, profile_img } } = user;
 
     const handleUnblock = () => {
-        if (!window.confirm(`Unblock @${username}?`)) return;
+        setShowUnblockConfirm(true);
+    };
+
+    const confirmUnblock = () => {
+        setShowUnblockConfirm(false);
         setUnblocking(true);
         onUnblock(user._id, () => setUnblocking(false));
     };
 
     return (
-        <div className="blocked-user__card">
-            <Avatar src={profile_img} alt={username} size={44} />
-            <div className="blocked-user__info">
-                <h3 className="text-sm font-semibold text-black">{fullname}</h3>
-                <p className="text-xs text-dark-grey">@{username}</p>
-                <p className="text-xs text-dark-grey/60 mt-0.5">Blocked {getDay(blockedAt)}</p>
+        <>
+            <ConfirmModal
+                isOpen={showUnblockConfirm}
+                title={`Unblock @${username}?`}
+                confirmLabel="Unblock"
+                onConfirm={confirmUnblock}
+                onCancel={() => setShowUnblockConfirm(false)}
+            />
+            <div className="blocked-user__card">
+                <Avatar src={profile_img} alt={username} size={44} />
+                <div className="blocked-user__info">
+                    <h3 className="text-sm font-semibold text-black">{fullname}</h3>
+                    <p className="text-xs text-dark-grey">@{username}</p>
+                    <p className="text-xs text-dark-grey/60 mt-0.5">Blocked {getDay(blockedAt)}</p>
+                </div>
+                <button
+                    className="blocked-user__unblock-btn"
+                    onClick={handleUnblock}
+                    disabled={unblocking}
+                >
+                    {unblocking ? "..." : "Unblock"}
+                </button>
             </div>
-            <button
-                className="blocked-user__unblock-btn"
-                onClick={handleUnblock}
-                disabled={unblocking}
-            >
-                {unblocking ? "..." : "Unblock"}
-            </button>
-        </div>
+        </>
     );
 };
 

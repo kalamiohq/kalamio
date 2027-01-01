@@ -5,6 +5,7 @@ import api from "../common/api";
 import AnimationWrapper from "../common/page-animation";
 import Loader from "../components/loader.component";
 import Icon from "../components/Icon";
+import ConfirmModal from "../components/confirm-modal.component";
 import toast from "react-hot-toast";
 import { removeFromSession } from "../common/session";
 
@@ -19,6 +20,7 @@ const AccountManagementPage = () => {
     const [password, setPassword] = useState("");
     const [reason, setReason] = useState("");
     const [exporting, setExporting] = useState(false);
+    const [confirmAction, setConfirmAction] = useState(null);
 
     useEffect(() => {
         if (!access_token) return;
@@ -32,7 +34,11 @@ const AccountManagementPage = () => {
     }, [access_token]);
 
     const handleDeactivate = () => {
-        if (!window.confirm("Deactivate your account? Your profile will be hidden but your data will be preserved. You can reactivate anytime.")) return;
+        setConfirmAction("deactivate");
+    };
+
+    const confirmDeactivate = () => {
+        setConfirmAction(null);
 
         api.post("/settings/deactivate-account")
         .then(() => {
@@ -53,7 +59,11 @@ const AccountManagementPage = () => {
     };
 
     const handleDelete = () => {
-        if (!window.confirm("DELETE your account? This will schedule permanent deletion in 30 days. You can cancel by signing back in.")) return;
+        setConfirmAction("delete");
+    };
+
+    const confirmDelete = () => {
+        setConfirmAction(null);
 
         const body = { reason };
         if (!isGoogleAuth) body.password = password;
@@ -95,6 +105,19 @@ const AccountManagementPage = () => {
 
     return (
         <AnimationWrapper>
+            <ConfirmModal
+                isOpen={confirmAction !== null}
+                title={confirmAction === "delete" ? "DELETE your account?" : "Deactivate your account?"}
+                message={
+                    confirmAction === "delete"
+                        ? "This will schedule permanent deletion in 30 days. You can cancel by signing back in."
+                        : "Your profile will be hidden but your data will be preserved. You can reactivate anytime."
+                }
+                confirmLabel={confirmAction === "delete" ? "Delete" : "Deactivate"}
+                variant={confirmAction === "delete" ? "danger" : "warning"}
+                onConfirm={confirmAction === "delete" ? confirmDelete : confirmDeactivate}
+                onCancel={() => setConfirmAction(null)}
+            />
             <div>
                 <h1 className="max-md:hidden">Account</h1>
 

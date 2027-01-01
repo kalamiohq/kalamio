@@ -16,6 +16,7 @@ import Icon from "../components/Icon";
 import Avatar from "../components/Avatar";
 import FollowButton from "../components/follow-button.component";
 import SubscribeButton from "../components/subscribe-button.component";
+import ConfirmModal from "../components/confirm-modal.component";
 import toast from "react-hot-toast";
 import NetworkError from "../components/network-error.component";
 import { useUserProfile, useUserBlogs, useUserPublications, useUserCollections, useFollowsBack, useBlockStatus } from "../hooks/queries";
@@ -45,6 +46,7 @@ const ProfilePage = () => {
     profileId = profileId || username;
 
     const navigate = useNavigate();
+    const [showBlockConfirm, setShowBlockConfirm] = useState(false);
 
     // ── Query hooks ─────────────────────────────────────────────
     const profileQuery = useUserProfile(profileId);
@@ -215,14 +217,25 @@ const ProfilePage = () => {
                                 Message
                             </Link>
 
+                            <ConfirmModal
+                                isOpen={showBlockConfirm}
+                                title={`Block @${profile_username}?`}
+                                message="They won't be able to follow you or send messages."
+                                confirmLabel="Block"
+                                variant="danger"
+                                onConfirm={() => {
+                                    setShowBlockConfirm(false);
+                                    blockMutation.mutate({ userId: profileUserId, action: 'block' });
+                                }}
+                                onCancel={() => setShowBlockConfirm(false)}
+                            />
                             <button
                                 className={isBlocked ? "profile-block-btn profile-block-btn--active" : "profile-block-btn"}
                                 onClick={() => {
                                     if (isBlocked) {
                                         blockMutation.mutate({ userId: profileUserId, action: 'unblock' });
                                     } else {
-                                        if (!window.confirm(`Block @${profile_username}? They won't be able to follow you or send messages.`)) return;
-                                        blockMutation.mutate({ userId: profileUserId, action: 'block' });
+                                        setShowBlockConfirm(true);
                                     }
                                 }}
                                 title={isBlocked ? "Unblock user" : "Block user"}
