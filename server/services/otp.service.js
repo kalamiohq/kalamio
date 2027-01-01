@@ -52,15 +52,22 @@ export const generateOtp = async (email) => {
  *
  * Checks:
  * 1. OTP record exists for the email
- * 2. OTP has not expired
- * 3. Max attempts (5) have not been exceeded
+ * 2. Max attempts (5) have not been exceeded
+ * 3. OTP has not expired
  * 4. OTP matches (bcrypt compare)
  *
+ * Every call counts as an attempt, and it's counted before the compare.
  * On success: deletes the OTP record.
- * On failure: increments the attempt counter.
  */
 export const verifyOtp = async (email, plainOtp) => {
-    const otpRecord = await Otp.findOne({ email });
+    // Count this attempt in the same atomic update that reads the record. Each call gets its own
+    // attempt number, even when several arrive at once, so no more than OTP_MAX_ATTEMPTS calls per
+    // code ever reach bcrypt.compare.
+    const otpRecord = await Otp.findOneAndUpdate(
+        { email },
+        { $inc: { attempts: 1 } },
+        { returnDocument: 'after' }
+    );
 
     if (!otpRecord) {
         throw Object.assign(
@@ -69,8 +76,8 @@ export const verifyOtp = async (email, plainOtp) => {
         );
     }
 
-    // Check if max attempts exceeded
-    if (otpRecord.attempts >= AUTH.OTP_MAX_ATTEMPTS) {
+    // Check if max attempts exceeded (`attempts` already includes this one)
+    if (otpRecord.attempts > AUTH.OTP_MAX_ATTEMPTS) {
         await Otp.deleteOne({ _id: otpRecord._id });
         throw Object.assign(
             new Error(ERRORS.OTP_MAX_ATTEMPTS),
@@ -91,13 +98,7 @@ export const verifyOtp = async (email, plainOtp) => {
     const isMatch = await bcrypt.compare(plainOtp, otpRecord.otp);
 
     if (!isMatch) {
-        // Increment attempts
-        await Otp.updateOne(
-            { _id: otpRecord._id },
-            { $inc: { attempts: 1 } }
-        );
-
-        const attemptsLeft = AUTH.OTP_MAX_ATTEMPTS - (otpRecord.attempts + 1);
+        const attemptsLeft = AUTH.OTP_MAX_ATTEMPTS - otpRecord.attempts;
         throw Object.assign(
             new Error(`${ERRORS.OTP_INVALID} (${attemptsLeft} attempts remaining)`),
             { statusCode: 400 }
