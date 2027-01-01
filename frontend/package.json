@@ -32,6 +32,7 @@
     "@tiptap/pm": "^3.32.2",
     "@tiptap/react": "^3.32.2",
     "@tiptap/starter-kit": "^3.32.2",
+    "@tiptap/suggestion": "^3.32.2",
     "axios": "^1.13.2",
     "framer-motion": "^10.18.0",
     "hast-util-to-html": "^9.0.5",

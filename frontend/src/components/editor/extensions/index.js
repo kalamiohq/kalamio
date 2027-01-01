@@ -15,16 +15,17 @@ import ImageWithCaption from './ImageWithCaption';
 import FileAttachment from './FileAttachment';
 import CodeBlockWithLanguage from './CodeBlockWithLanguage';
 import EmbedNode from './EmbedNode';
+import SlashCommand from './SlashCommand';
 import AiSuggestion from './AiSuggestion';
 
 /**
  * getExtensions — Assembles and returns every Tiptap extension used by
  * the blog editor, fully configured and ready to pass to `useEditor()`.
  *
- * @param {{ mentionSuggestion?: object }} options
+ * @param {{ mentionSuggestion?: object, slashCommand?: object }} options
  * @returns {import('@tiptap/core').Extension[]}
  */
-export function getExtensions({ mentionSuggestion } = {}) {
+export function getExtensions({ mentionSuggestion, slashCommand } = {}) {
   return [
     // ── Core ────────────────────────────────────────────────────────────
     // v3's StarterKit also bundles Underline and Link, so Link is configured here instead of as a
@@ -60,6 +61,9 @@ export function getExtensions({ mentionSuggestion } = {}) {
     TableRow,
     TableCell,
     TableHeader,
+
+    // Slash commands
+    ...(slashCommand ? [SlashCommand.configure(slashCommand)] : []),
 
     // ── Mentions ────────────────────────────────────────────────────────
     Mention.configure({

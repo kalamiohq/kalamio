@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import toast from 'react-hot-toast';
 import { getExtensions } from './extensions';
+import { insertUploadedImage } from './utils/insertUploadedImage';
 import EditorToolbar from './EditorToolbar';
 import BubbleMenuComponent from './BubbleMenuComponent';
 import EmbedInsertModal from './EmbedInsertModal';
@@ -39,11 +40,10 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     try {
       const { url, width, height } = await uploadImageWithMeta(file);
       if (url) {
-        const chain = ed.chain().focus();
-        if (typeof pos === 'number') chain.setTextSelection(pos);
-        chain.setImage({ src: url, width, height }).run();
+        insertUploadedImage(ed, { src: url, width, height }, pos);
         toast.success('Image uploaded', { id: loadingToast });
-      } else {
+      }
+      else {
         toast.error('Upload failed. Please try again.', { id: loadingToast });
       }
     } catch {
@@ -101,11 +101,23 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     [onEditorReady]
   );
 
+  const imageInputRef = useRef(null);
+
+  const handleOpenEmbed = useCallback(() => {
+    setShowEmbedModal(true);
+  }, []);
+
   const editor = useEditor({
     // v3 stops re-rendering on every transaction. The toolbar reads editor.isActive()/can() while
     // rendering, so keep the v2 behaviour or the active/disabled states go stale.
     shouldRerenderOnTransaction: true,
-    extensions: getExtensions({ mentionSuggestion: mentionSuggestionConfig }),
+    extensions: getExtensions({
+      mentionSuggestion: mentionSuggestionConfig,
+      slashCommand: {
+        openImage: () => imageInputRef.current?.click(),
+        openEmbed: handleOpenEmbed,
+      },
+    }),
     content: content || { type: 'doc', content: [{ type: 'paragraph' }] },
     onUpdate: handleUpdate,
     onCreate: handleCreate,
@@ -172,10 +184,6 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
     };
   }, []);
 
-  const handleOpenEmbed = useCallback(() => {
-    setShowEmbedModal(true);
-  }, []);
-
   const handleCloseEmbed = useCallback(() => {
     setShowEmbedModal(false);
   }, []);
@@ -187,7 +195,16 @@ const TiptapEditor = ({ content, onUpdate, onEditorReady, saveStatus, savedAt })
 
   return (
     <div className="tiptap-editor-wrapper notranslate" translate="no">
-      <EditorToolbar editor={editor} onEmbedClick={handleOpenEmbed} onLinkClick={handleOpenLink} onKeyboardShortcutsClick={handleOpenShortcuts} saveStatus={saveStatus} savedAt={savedAt} onImagePicked={openImageCropper} />
+      <EditorToolbar
+        editor={editor}
+        onEmbedClick={handleOpenEmbed}
+        onLinkClick={handleOpenLink}
+        onKeyboardShortcutsClick={handleOpenShortcuts}
+        saveStatus={saveStatus}
+        savedAt={savedAt}
+        imageInputRef={imageInputRef}
+        onImagePicked={openImageCropper}
+      />
       <BubbleMenuComponent editor={editor} />
       <div className="tiptap-content-relative">
         {isDesktop && <BlockHandle editor={editor} />}

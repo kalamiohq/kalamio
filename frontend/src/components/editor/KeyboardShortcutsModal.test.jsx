@@ -12,6 +12,7 @@ describe('KeyboardShortcutsModal', () => {
 
         expect(screen.getByText('Text formatting')).toBeInTheDocument();
         expect(screen.getByText('Blocks')).toBeInTheDocument();
+        expect(screen.getByText('Insert block on an empty line')).toBeInTheDocument();
         expect(screen.getByText('Links')).toBeInTheDocument();
         expect(screen.getByText('Editing')).toBeInTheDocument();
 
