@@ -1392,6 +1392,12 @@
   line-height: 1.6 !important;
 }
 
+.blog-page-content .code-block-node-view pre.code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 /* Inside a <pre>, the inline-code "chip" styling from `.tiptap-content code` (grey pill background,
    padding, brand colour, 0.9em) renders as a box inside a box, so it's reset here. Two classes plus
    two elements (0,2,2) outranks that rule's (0,1,1) — no !important needed except for the serif. */
