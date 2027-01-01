@@ -98,14 +98,14 @@ describe('createTextPost (edit poll behavior)', () => {
       expect(res.json).toHaveBeenCalledWith({ id: 'tp-123' })
     })
 
-    expect(TextPost.findOneAndUpdate).toHaveBeenCalledWith(
-      { blog_id: 'tp-123', author: 'author-1' },
-      expect.objectContaining({
-        text_content: 'Fixed a typo in the post',
-        poll: storedPoll,
-        edited: true,
-      }),
-    )
+    expect(TextPost.findOneAndUpdate).toHaveBeenCalledTimes(1)
+    const [filter, updateData] = TextPost.findOneAndUpdate.mock.calls[0]
+    expect(filter).toEqual({ blog_id: 'tp-123', author: 'author-1' })
+    expect(updateData).toMatchObject({
+      text_content: 'Fixed a typo in the post',
+      edited: true,
+    })
+    expect(updateData).not.toHaveProperty('poll')
   })
 
   it('returns 400 when editing poll options after votes have been cast', async () => {

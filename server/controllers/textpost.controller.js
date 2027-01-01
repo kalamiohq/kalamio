@@ -94,25 +94,23 @@ export const createTextPost = async (req, res) => {
 
             const shouldBeDraft = existingPost.draft ? Boolean(draft) : false;
 
-            // Keep stored poll and its tally untouched when the edited post carries the same poll.
-            // Once votes exist, reject edits that alter or remove the poll so tally and PollVote
-            // records can't drift apart.
-            let nextPoll = poll || undefined;
-            if (existingPost.poll) {
-                if (isSamePoll(existingPost.poll, poll)) {
-                    nextPoll = existingPost.poll;
-                } else if (pollHasVotes(existingPost.poll)) {
-                    return res.status(400).json({ error: "Cannot edit a poll after votes have been cast" });
-                }
-            }
-
             let updateData = {
                 text_content,
                 images: images || [],
-                poll: nextPoll,
                 draft: shouldBeDraft,
                 edited: true
             };
+
+            // Omit poll when unchanged so a vote arriving between the read and write isn't
+            // overwritten. Once votes exist, reject edits that alter or remove the poll so
+            // the tally and PollVote records can't drift apart.
+            if (existingPost.poll && isSamePoll(existingPost.poll, poll)) {
+                // Leave updateData.poll unset to preserve concurrent votes.
+            } else if (existingPost.poll && pollHasVotes(existingPost.poll)) {
+                return res.status(400).json({ error: "Cannot edit a poll after votes have been cast" });
+            } else {
+                updateData.poll = poll || undefined;
+            }
 
             // If publishing a draft, update publishedAt to now
             if (existingPost.draft && !shouldBeDraft) {
