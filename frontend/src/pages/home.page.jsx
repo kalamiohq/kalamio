@@ -224,7 +224,7 @@ const HomePage = () => {
         <div className="home-feed">
 
           {/* Sticky Feed Header */}
-          <div ref={topMarkerRef} className="h-px -mb-px" aria-hidden="true" />
+          <div ref={topMarkerRef} className="absolute top-0 h-px w-px" aria-hidden="true" />
           <div className={"feed-sticky-header" + (isScrolled ? " is-scrolled" : "")}>
             {/* Composer Prompt */}
             <div className="composer-prompt" onClick={() => access_token ? setShowComposer(true) : navigate("/signin")}>
