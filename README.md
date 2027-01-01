@@ -146,6 +146,8 @@ docker-compose.yml   local development services
 docs/                self-hosting guide
 ```
 
+For a more detailed folder structure, see [CONTRIBUTING.md](CONTRIBUTING.md#project-structure).
+
 ## Self-hosting
 
 Kalamio ships as two Docker images, the API ([`server/Dockerfile`](server/Dockerfile)) and the web
