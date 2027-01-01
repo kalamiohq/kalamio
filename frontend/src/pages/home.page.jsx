@@ -15,6 +15,7 @@ import RightSidebar from "../components/right-sidebar.component";
 import Avatar from "../components/Avatar";
 import { cancelScrollRestore } from "../components/scroll-to-top.component";
 import { UserContext } from "../App";
+import { useScrolledPast } from "../hooks/useScrolledPast";
 import NetworkError from "../components/network-error.component";
 import { useLatestBlogs, useCategoryBlogs, useTrendingBlogs, useFollowingFeed } from "../hooks/queries";
 
@@ -71,6 +72,7 @@ const HomePage = () => {
     "Fitness",
   ];
 
+  const [topMarkerRef, isScrolled] = useScrolledPast();
   const tabsRef = useRef(null);
   const tabsSpacerRef = useRef(null);
   const tabsScrollRef = useRef(null);
@@ -222,7 +224,8 @@ const HomePage = () => {
         <div className="home-feed">
 
           {/* Sticky Feed Header */}
-          <div className="feed-sticky-header">
+          <div ref={topMarkerRef} className="absolute top-0 h-px w-px" aria-hidden="true" />
+          <div className={"feed-sticky-header" + (isScrolled ? " is-scrolled" : "")}>
             {/* Composer Prompt */}
             <div className="composer-prompt" onClick={() => access_token ? setShowComposer(true) : navigate("/signin")}>
                 <div className="composer-prompt__avatar">
