@@ -1,12 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { createContext } from "react";
 import ProfilePage from "./profile.page.jsx";
 
-const { useUserProfile, useUserBlogs } = vi.hoisted(() => ({
+const { useUserProfile, useUserBlogs, blockMutate } = vi.hoisted(() => ({
   useUserProfile: vi.fn(),
   useUserBlogs: vi.fn(),
+  blockMutate: vi.fn(),
 }));
 
 vi.mock("../hooks/queries", () => ({
@@ -19,8 +20,12 @@ vi.mock("../hooks/queries", () => ({
 }));
 
 vi.mock("../hooks/mutations", () => ({
-  useBlockAction: () => ({ mutate: vi.fn() }),
+  useBlockAction: () => ({ mutate: blockMutate }),
 }));
+
+// Shown only on someone else's profile; they have their own data hooks and tests.
+vi.mock("../components/follow-button.component", () => ({ default: () => null }));
+vi.mock("../components/subscribe-button.component", () => ({ default: () => null }));
 
 vi.mock("../App", async () => {
   const { createContext } = await import("react");
@@ -125,5 +130,58 @@ describe("profile statistics labels", () => {
     expect(screen.getByText(reads)).toBeInTheDocument();
     expect(screen.getByText(followers)).toBeInTheDocument();
     expect(screen.getByText("Following")).toBeInTheDocument();
+  });
+});
+
+describe("block confirmation", () => {
+  let confirmSpy;
+
+  beforeEach(() => {
+    useUserProfile.mockReset();
+    useUserBlogs.mockReset();
+    blockMutate.mockReset();
+    confirmSpy = vi.spyOn(window, "confirm");
+  });
+
+  afterEach(() => confirmSpy.mockRestore());
+
+  const blockDialog = () => screen.getByText("Block @ada?").closest(".confirm-modal");
+
+  // Visit someone else's profile, so the Block button is shown instead of Edit Profile.
+  const renderOtherProfile = () => {
+    useUserProfile.mockReturnValue({ data: { ...publicProfile, _id: "user-ada" }, isLoading: false, isError: false, error: null, refetch: vi.fn() });
+    useUserBlogs.mockReturnValue({ data: { blogs: [] }, isLoading: false, fetchNextPage: vi.fn(), hasNextPage: false, isFetchingNextPage: false });
+    return render(
+      <MemoryRouter initialEntries={["/user/ada"]}>
+        <Routes>
+          <Route path="/user/:id" element={<ProfilePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  };
+
+  it("asks with Kalamio's danger dialog and does nothing when canceled", async () => {
+    renderOtherProfile();
+
+    fireEvent.click(await screen.findByTitle("Block user"));
+    expect(within(blockDialog()).getByText("They won't be able to follow you or send messages.")).toBeInTheDocument();
+    expect(within(blockDialog()).getByRole("button", { name: "Block" })).toHaveClass("confirm-modal__btn--danger");
+
+    fireEvent.click(within(blockDialog()).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByText("Block @ada?")).not.toBeInTheDocument();
+    expect(blockMutate).not.toHaveBeenCalled();
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it("blocks the user after confirming", async () => {
+    renderOtherProfile();
+
+    fireEvent.click(await screen.findByTitle("Block user"));
+    fireEvent.click(within(blockDialog()).getByRole("button", { name: "Block" }));
+
+    expect(screen.queryByText("Block @ada?")).not.toBeInTheDocument();
+    expect(blockMutate).toHaveBeenCalledWith({ userId: "user-ada", action: "block" });
+    expect(confirmSpy).not.toHaveBeenCalled();
   });
 });
