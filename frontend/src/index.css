@@ -390,11 +390,11 @@
        the specificity of its heaviest argument, which would push this selector past the
        `#textEditor h2` / `.blog-page-content h2` heading rules above and flip headings back to serif.
        `:where()` contributes zero, so the specificity here is byte-for-byte what it was. */
-    #textEditor *:where(:not(pre, code, pre *, code *)),
-    .blog-page-content *:where(:not(pre, code, pre *, code *)),
+    #textEditor *:where(:not(pre, code, pre *, code *, .code-block-node-view__header, .code-block-node-view__header *)),
+    .blog-page-content *:where(:not(pre, code, pre *, code *, .code-block-node-view__header, .code-block-node-view__header *)),
     /* .ai-suggestion-chrome = the AI suggestion card's labels/buttons, which sit inside the editor but
        are UI, not article text (its green suggested content keeps the article typography). */
-    .tiptap-content *:where(:not(pre, code, pre *, code *, .ai-suggestion-chrome, .ai-suggestion-chrome *)),
+    .tiptap-content *:where(:not(pre, code, pre *, code *, .code-block-node-view__header, .code-block-node-view__header *, .ai-suggestion-chrome, .ai-suggestion-chrome *)),
     .tiptap-content {
         font-family: 'Literata', 'Merriweather', Charter, Georgia, Cambria, serif !important;
         font-weight: 400;

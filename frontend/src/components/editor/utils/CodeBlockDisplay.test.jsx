@@ -69,4 +69,22 @@ describe('CodeBlockDisplay', () => {
             expect(toast.error).toHaveBeenCalledWith('Failed to copy.');
         });
     });
+
+    it('shows an error toast when the Clipboard API is unavailable', async () => {
+        Object.assign(navigator, { clipboard: undefined });
+
+        render(
+            <CodeBlockDisplay
+                lang="javascript"
+                code="const y = 2;"
+                highlightedHtml="const y = 2;"
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
+
+        await waitFor(() => {
+            expect(toast.error).toHaveBeenCalledWith('Failed to copy.');
+        });
+    });
 });

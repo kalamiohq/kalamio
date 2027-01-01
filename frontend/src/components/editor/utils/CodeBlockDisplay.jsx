@@ -8,11 +8,17 @@ const LANGUAGE_LABELS = new Map(LANGUAGES.map((l) => [l.value, l.label]));
 const CodeBlockDisplay = ({ lang, code, highlightedHtml }) => {
     const label = lang ? (LANGUAGE_LABELS.get(lang.toLowerCase()) || lang) : '';
 
-    const handleCopy = useCallback(() => {
-        navigator.clipboard.writeText(code).then(
-            () => toast.success('Copied'),
-            () => toast.error('Failed to copy.')
-        );
+    const handleCopy = useCallback(async () => {
+        if (!navigator.clipboard?.writeText) {
+            toast.error('Failed to copy.');
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(code);
+            toast.success('Copied');
+        } catch {
+            toast.error('Failed to copy.');
+        }
     }, [code]);
 
     return (
