@@ -96,6 +96,7 @@ export const createTextPost = async (req, res) => {
 
             const shouldBeDraft = existingPost.draft ? Boolean(draft) : false;
 
+            let unvotedFilter = {};
             let updateData = {
                 text_content,
                 images: images || [],
@@ -114,6 +115,12 @@ export const createTextPost = async (req, res) => {
                 updateData.poll = poll;
             } else if (existingPost.poll) {
                 updateData.$unset = { poll: 1 };
+                // Re-check the tally in the write itself so a vote that lands after the read above
+                // can't be deleted along with the poll.
+                unvotedFilter = {
+                    'poll.total_votes': { $not: { $gt: 0 } },
+                    'poll.options': { $not: { $elemMatch: { votes: { $gt: 0 } } } },
+                };
             }
 
             // If publishing a draft, update publishedAt to now
@@ -126,8 +133,11 @@ export const createTextPost = async (req, res) => {
                 updateData.publication = publication || null;
             }
 
-            const post = await TextPost.findOneAndUpdate({ blog_id, author: authorId }, updateData);
-            if (!post) return res.status(403).json({ error: "You don't have permission to edit this post" });
+            const post = await TextPost.findOneAndUpdate({ blog_id, author: authorId, ...unvotedFilter }, updateData);
+            if (!post) {
+                if (updateData.$unset) return res.status(409).json({ error: "Cannot edit a poll after votes have been cast" });
+                return res.status(403).json({ error: "You don't have permission to edit this post" });
+            }
 
             // Text posts don't affect Publication.total_posts (only articles are counted). Their
             // appearance in the cached publication feed is handled by the route's postWriteTags
