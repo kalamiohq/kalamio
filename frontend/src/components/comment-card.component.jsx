@@ -173,13 +173,34 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
         })
     }
 
-    // ── Copy link ──
-    const copyCommentLink = () => {
-        setShowMenu(false);
-        const link = `${window.location.origin}/comment/${_id}`;
-        navigator.clipboard.writeText(link)
+    // ── Copy link / Share ──
+    const getCommentLink = (commentId) => `${window.location.origin}/comment/${commentId}`;
+
+    const copyLink = (commentId) => {
+        navigator.clipboard.writeText(getCommentLink(commentId))
             .then(() => toast.success("Link copied"))
             .catch(() => toast.error("Failed to copy link"));
+    }
+
+    const copyCommentLink = () => {
+        setShowMenu(false);
+        copyLink(_id);
+    }
+
+    // Takes an id because it shares both this comment and the replies previewed under it.
+    const handleShare = async (e, commentId) => {
+        // The reply preview opens the thread on click, so don't let this click reach it.
+        e.stopPropagation();
+        if (navigator.share) {
+            try {
+                await navigator.share({ url: getCommentLink(commentId) });
+                return;
+            } catch (err) {
+                // Closing the share menu rejects with AbortError. That's not a failure, so stay silent.
+                if (err?.name === "AbortError") return;
+            }
+        }
+        copyLink(commentId);
     }
 
     // ── Follow / Unfollow user ──
@@ -382,18 +403,13 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
                         <div className="reply-preview__actions">
                             <button className="comment-card__action-btn">
                                 <Icon name="favorite_border" />
-                                <span>{reply.likes || 0}</span>
+                                <span>{reply.activity?.total_likes || 0}</span>
                             </button>
                             <button className="comment-card__action-btn">
                                 <Icon name="chat_bubble_outline" />
                                 <span>{reply.children?.length || ""}</span>
                             </button>
-                            {isTextPost && (
-                                <button className="comment-card__action-btn" aria-label="Reshare reply">
-                                    <Icon name="repeat" />
-                                </button>
-                            )}
-                            <button className="comment-card__action-btn" aria-label="Share reply">
+                            <button className="comment-card__action-btn" aria-label="Share reply" onClick={(e) => handleShare (e, _id)}>
                                 <Icon name="upload" />
                             </button>
                         </div>
@@ -514,12 +530,7 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
                                 <span>{replyCount}</span>
                             </button>
 
-                            <button className="comment-card__action-btn">
-                                <Icon name="repeat" />
-                                <span>{commentData.reshares || ""}</span>
-                            </button>
-
-                            <button className="comment-card__action-btn" aria-label="Share comment">
+                            <button className="comment-card__action-btn" aria-label="Share comment" onClick={(e) => handleShare (e, _id)}>
                                 <Icon name="upload" />
                             </button>
                         </div>
