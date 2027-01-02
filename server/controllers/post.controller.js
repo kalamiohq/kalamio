@@ -519,7 +519,7 @@ export const deletePost = (req, res) => {
             .catch(err => req.log?.error({ err }, 'comments delete error'));
 
         let updateQuery = { $pull: { blogs: blog._id } };
-        if (blog.type !== 'text_post') {
+        if (!blog.draft && blog.type !== 'text_post') {
             updateQuery.$inc = { "account_info.total_posts": -1 };
         }
 

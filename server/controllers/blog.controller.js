@@ -164,6 +164,10 @@ export const createBlog = (req, res) => {
                     { _id: blog._id },
                     { $set: { publishedAt: new Date(), updatedAt: new Date() } },
                 );
+                await User.findOneAndUpdate(
+                    { _id: authorId },
+                    { $inc: { "account_info.total_posts": 1 } },
+                );
             }
 
             // Publication counters. A post counts toward a publication's total_posts only while it
@@ -252,14 +256,18 @@ export const bulkDeleteBlogs = async (req, res) => {
         return res.status(200).json({ deleted_count: 0 });
     }
 
-    // Release publication total_posts slots for counted posts (published articles — recalc.js's
-    // rule), aggregated per publication. Deletes without this left publications overcounted
-    // forever, with the route's cache flush re-caching the stale number fresh.
+    // Release publication total_posts slots and count user total_posts decrements for counted
+    // posts only (published articles — recalc.js's rule). Deletes without this left counters
+    // out of sync, with the route's cache flush re-caching stale publication counts.
     const pubDecrements = new Map();
+    let publishedArticleCount = 0;
     for (const p of posts) {
-        if (p.publication && !p.draft && p.type !== 'text_post') {
-            const key = p.publication.toString();
-            pubDecrements.set(key, (pubDecrements.get(key) || 0) + 1);
+        if (!p.draft && p.type !== 'text_post') {
+            publishedArticleCount += 1;
+            if (p.publication) {
+                const key = p.publication.toString();
+                pubDecrements.set(key, (pubDecrements.get(key) || 0) + 1);
+            }
         }
     }
 
@@ -286,14 +294,12 @@ export const bulkDeleteBlogs = async (req, res) => {
         ),
     ]);
 
-    // Update user: decrement total_posts and remove blog refs
-    await User.findOneAndUpdate(
-        { _id: user_id },
-        {
-            $inc: { "account_info.total_posts": -post_ids.length },
-            $pull: { blogs: { $in: post_ids } }
-        }
-    );
+    // Update user: remove blog refs and decrement total_posts for published articles only
+    const userUpdate = { $pull: { blogs: { $in: post_ids } } };
+    if (publishedArticleCount > 0) {
+        userUpdate.$inc = { "account_info.total_posts": -publishedArticleCount };
+    }
+    await User.findOneAndUpdate({ _id: user_id }, userUpdate);
 
     return res.status(200).json({ deleted_count: post_ids.length });
 

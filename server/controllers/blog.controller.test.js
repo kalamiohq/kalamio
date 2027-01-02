@@ -15,20 +15,27 @@ vi.mock('../Schema/Blog.js', () => {
   Blog.created = []
   Blog.findOne = vi.fn()
   Blog.findOneAndUpdate = vi.fn()
+  Blog.collection = { updateOne: vi.fn() }
   return { default: Blog }
 })
-vi.mock('../Schema/Post.js', () => ({ default: {} }))
+vi.mock('../Schema/Post.js', () => ({ default: { find: vi.fn(), deleteMany: vi.fn() } }))
 vi.mock('../Schema/User.js', () => ({ default: { findOneAndUpdate: vi.fn() } }))
 vi.mock('../Schema/Publication.js', () => ({ default: { findByIdAndUpdate: vi.fn() } }))
-vi.mock('../Schema/Notification.js', () => ({ default: {} }))
-vi.mock('../Schema/Like.js', () => ({ default: {} }))
-vi.mock('../Schema/Comment.js', () => ({ default: {} }))
-vi.mock('../Schema/Collection.js', () => ({ default: {} }))
+vi.mock('../Schema/Notification.js', () => ({ default: { deleteMany: vi.fn() } }))
+vi.mock('../Schema/Like.js', () => ({ default: { deleteMany: vi.fn() } }))
+vi.mock('../Schema/Comment.js', () => ({ default: { deleteMany: vi.fn() } }))
+vi.mock('../Schema/Collection.js', () => ({ default: { updateMany: vi.fn() } }))
 vi.mock('../config/s3.js', () => ({ deleteMultipleFromS3: vi.fn() }))
 
 import Blog from '../Schema/Blog.js'
+import Post from '../Schema/Post.js'
 import User from '../Schema/User.js'
-import { createBlog } from './blog.controller.js'
+import Publication from '../Schema/Publication.js'
+import Notification from '../Schema/Notification.js'
+import Like from '../Schema/Like.js'
+import Comment from '../Schema/Comment.js'
+import Collection from '../Schema/Collection.js'
+import { createBlog, bulkDeleteBlogs } from './blog.controller.js'
 
 // Runs createBlog and resolves with the status and body it answered with.
 const save = (body) =>
@@ -55,7 +62,15 @@ beforeEach(() => {
   Blog.created.length = 0
   Blog.findOne.mockReset()
   Blog.findOneAndUpdate.mockReset()
+  Blog.collection.updateOne.mockReset().mockResolvedValue({})
+  Post.find.mockReset()
+  Post.deleteMany.mockReset().mockResolvedValue({})
   User.findOneAndUpdate.mockReset().mockResolvedValue({})
+  Publication.findByIdAndUpdate.mockReset().mockResolvedValue({})
+  Notification.deleteMany.mockReset().mockResolvedValue({})
+  Like.deleteMany.mockReset().mockResolvedValue({})
+  Comment.deleteMany.mockReset().mockResolvedValue({})
+  Collection.updateMany.mockReset().mockResolvedValue({})
 })
 
 describe('createBlog keeps TipTap text exactly as typed', () => {
@@ -249,5 +264,105 @@ describe('createBlog keeps text as typed when an existing article is edited', ()
     expect(update.title).toBe('Tom & Jerry')
     expect(update.tags).toEqual(['ai & ml'])
     expect(update.content.content[0].content[0].text).toBe('cd a && b')
+  })
+})
+
+describe('createBlog updates user total_posts when publishing a draft', () => {
+  const publishBody = (extra = {}) => ({
+    id: 'draft-abc',
+    title: 'Ready to publish',
+    des: 'Summary',
+    banner: 'https://example.com/banner.png',
+    tags: ['news'],
+    draft: false,
+    content: doc({ type: 'paragraph', content: [text('Body')] }),
+    ...extra,
+  })
+
+  it('increments account_info.total_posts when a saved draft is published', async () => {
+    Blog.findOne.mockResolvedValue({ draft: true, publication: null })
+    Blog.findOneAndUpdate.mockResolvedValue({ _id: 'blog-object-id' })
+
+    const res = await save(publishBody())
+
+    expect(res.status).toBe(200)
+    expect(Blog.collection.updateOne).toHaveBeenCalledTimes(1)
+    expect(User.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: 'author-1' },
+      { $inc: { 'account_info.total_posts': 1 } },
+    )
+  })
+
+  it('does not increment account_info.total_posts when saving an edit to a draft', async () => {
+    Blog.findOne.mockResolvedValue({ draft: true, publication: null })
+    Blog.findOneAndUpdate.mockResolvedValue({ _id: 'blog-object-id' })
+
+    const res = await save(publishBody({ draft: true }))
+
+    expect(res.status).toBe(200)
+    expect(User.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+
+  it('does not increment account_info.total_posts when editing an already-published article', async () => {
+    Blog.findOne.mockResolvedValue({ draft: false, publication: null })
+    Blog.findOneAndUpdate.mockResolvedValue({ _id: 'blog-object-id' })
+
+    const res = await save(publishBody())
+
+    expect(res.status).toBe(200)
+    expect(User.findOneAndUpdate).not.toHaveBeenCalled()
+  })
+})
+
+describe('bulkDeleteBlogs user total_posts count', () => {
+  const runBulkDelete = async (blog_ids) => {
+    let status = 200
+    let body
+    const res = {
+      status: (code) => { status = code; return res },
+      json: (payload) => { body = payload; return res },
+    }
+    await bulkDeleteBlogs({ user: 'author-1', body: { blog_ids } }, res)
+    return { status, body }
+  }
+
+  it('decrements total_posts only for published articles and still pulls all deleted refs', async () => {
+    const posts = [
+      { _id: 'p1', draft: false, type: 'blog', publication: 'pub-1' },
+      { _id: 'p2', draft: false, type: 'blog', publication: null },
+      { _id: 'p3', draft: true, type: 'blog', publication: 'pub-1' },
+      { _id: 'p4', draft: false, type: 'text_post', publication: 'pub-1' },
+    ]
+    Post.find.mockReturnValue({ select: vi.fn().mockResolvedValue(posts) })
+
+    const res = await runBulkDelete(['b1', 'b2', 'b3', 'b4'])
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ deleted_count: 4 })
+    expect(Publication.findByIdAndUpdate).toHaveBeenCalledWith('pub-1', { $inc: { total_posts: -1 } })
+    expect(User.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: 'author-1' },
+      {
+        $pull: { blogs: { $in: ['p1', 'p2', 'p3', 'p4'] } },
+        $inc: { 'account_info.total_posts': -2 },
+      },
+    )
+  })
+
+  it('omits $inc when deleting only drafts and short posts', async () => {
+    const posts = [
+      { _id: 'p3', draft: true, type: 'blog', publication: null },
+      { _id: 'p4', draft: false, type: 'text_post', publication: null },
+    ]
+    Post.find.mockReturnValue({ select: vi.fn().mockResolvedValue(posts) })
+
+    const res = await runBulkDelete(['b3', 'b4'])
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ deleted_count: 2 })
+    expect(User.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: 'author-1' },
+      { $pull: { blogs: { $in: ['p3', 'p4'] } } },
+    )
   })
 })
