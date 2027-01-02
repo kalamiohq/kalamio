@@ -11,6 +11,7 @@ vi.mock('../Schema/BlockedUser.js', () => {
     }
     BlockedUser.findOneAndDelete = vi.fn();
     BlockedUser.exists = vi.fn();
+    BlockedUser.find = vi.fn();
     return { default: BlockedUser };
 });
 
@@ -29,7 +30,7 @@ vi.mock('../Schema/User.js', () => ({
 import BlockedUser from '../Schema/BlockedUser.js';
 import Follow from '../Schema/Follow.js';
 import User from '../Schema/User.js';
-import { blockUser, isBlocked, unblockUser } from './block.controller.js';
+import { blockUser, getBlockedUsers, isBlocked, unblockUser } from './block.controller.js';
 
 const runHandler = async (handler, userId, targetId) => {
     let statusCode = 200;
@@ -191,6 +192,62 @@ describe('unblockUser and isBlocked target_id validation', () => {
         expect(await runHandler(isBlocked, 'user-a', 'user-b')).toEqual({
             statusCode: 200,
             body: { is_blocked: true, direction: 'blocker' },
+        });
+    });
+});
+
+describe('getBlockedUsers with deleted users', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('skips BlockedUser records whose populated blocked user is null', async () => {
+        const blockedAt = new Date('2026-02-01T00:00:00Z');
+        const chain = {
+            populate: vi.fn().mockReturnThis(),
+            sort: vi.fn().mockReturnThis(),
+            skip: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            select: vi.fn().mockResolvedValue([
+                {
+                    blocked: {
+                        toObject: () => ({
+                            _id: 'user-b',
+                            personal_info: { fullname: 'Bob', username: 'bob', profile_img: '' },
+                        }),
+                    },
+                    blockedAt,
+                },
+                { blocked: null, blockedAt: new Date('2026-01-15T00:00:00Z') },
+            ]),
+        };
+        BlockedUser.find.mockReturnValue(chain);
+
+        let statusCode = 200;
+        let body;
+        const res = {
+            status(code) {
+                statusCode = code;
+                return res;
+            },
+            json(payload) {
+                body = payload;
+                return res;
+            },
+        };
+        await getBlockedUsers({ user: 'user-a', body: { page: 1 } }, res);
+
+        expect({ statusCode, body }).toEqual({
+            statusCode: 200,
+            body: {
+                users: [
+                    {
+                        _id: 'user-b',
+                        personal_info: { fullname: 'Bob', username: 'bob', profile_img: '' },
+                        blockedAt,
+                    },
+                ],
+            },
         });
     });
 });

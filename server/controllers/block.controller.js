@@ -105,10 +105,12 @@ export const getBlockedUsers = async (req, res) => {
             .limit(maxLimit)
             .select("blocked blockedAt");
 
-        const results = blockedUsers.map(b => ({
-            ...b.blocked.toObject(),
-            blockedAt: b.blockedAt
-        }));
+        const results = blockedUsers
+            .filter(b => b.blocked)
+            .map(b => ({
+                ...b.blocked.toObject(),
+                blockedAt: b.blockedAt
+            }));
 
         return res.status(200).json({ users: results });
 
