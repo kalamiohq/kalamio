@@ -11,6 +11,26 @@ import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../common/queryKeys";
 
+const copyLink = (url) =>
+    navigator.clipboard.writeText(url)
+        .then(() => toast.success("Link copied"))
+        .catch(() => toast.error("Failed to copy link"));
+
+// Opens the device's share menu for a link, or copies the link when the browser has no share menu.
+// Exported so the comment thread page shares the same way.
+export const shareLink = async (url) => {
+    if (navigator.share) {
+        try {
+            await navigator.share({ url });
+            return;
+        } catch (err) {
+            // Closing the share menu rejects with AbortError. That's not a failure, so stay silent.
+            if (err?.name === "AbortError") return;
+        }
+    }
+    return copyLink(url);
+};
+
 const CommentCard = (props) => {
     // Guard before mounting the stateful card so its hooks always run in order.
     if (!props.commentData.commented_by) {
@@ -173,13 +193,19 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
         })
     }
 
-    // ── Copy link ──
+    // ── Copy link / Share ──
+    const getCommentLink = (commentId) => `${window.location.origin}/comment/${commentId}`;
+
     const copyCommentLink = () => {
         setShowMenu(false);
-        const link = `${window.location.origin}/comment/${_id}`;
-        navigator.clipboard.writeText(link)
-            .then(() => toast.success("Link copied"))
-            .catch(() => toast.error("Failed to copy link"));
+        copyLink(getCommentLink(_id));
+    }
+
+    // Takes an id because it shares both this comment and the replies previewed under it.
+    const handleShare = (e, commentId) => {
+        // The reply preview opens the thread on click, so don't let this click reach it.
+        e.stopPropagation();
+        shareLink(getCommentLink(commentId));
     }
 
     // ── Follow / Unfollow user ──
@@ -382,18 +408,13 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
                         <div className="reply-preview__actions">
                             <button className="comment-card__action-btn">
                                 <Icon name="favorite_border" />
-                                <span>{reply.likes || 0}</span>
+                                <span>{reply.activity?.total_likes || 0}</span>
                             </button>
                             <button className="comment-card__action-btn">
                                 <Icon name="chat_bubble_outline" />
                                 <span>{reply.children?.length || ""}</span>
                             </button>
-                            {isTextPost && (
-                                <button className="comment-card__action-btn" aria-label="Reshare reply">
-                                    <Icon name="repeat" />
-                                </button>
-                            )}
-                            <button className="comment-card__action-btn" aria-label="Share reply">
+                            <button className="comment-card__action-btn" aria-label="Share reply" onClick={(e) => handleShare (e, reply._id || _id)}>
                                 <Icon name="upload" />
                             </button>
                         </div>
@@ -514,12 +535,7 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
                                 <span>{replyCount}</span>
                             </button>
 
-                            <button className="comment-card__action-btn">
-                                <Icon name="repeat" />
-                                <span>{commentData.reshares || ""}</span>
-                            </button>
-
-                            <button className="comment-card__action-btn" aria-label="Share comment">
+                            <button className="comment-card__action-btn" aria-label="Share comment" onClick={(e) => handleShare (e, _id)}>
                                 <Icon name="upload" />
                             </button>
                         </div>

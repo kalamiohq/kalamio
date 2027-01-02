@@ -120,12 +120,15 @@ describe('CommentCard accessible names', () => {
     const actionButtons = [
       screen.getByRole('button', { name: 'More comment actions' }),
       screen.getByRole('button', { name: 'Share comment' }),
-      await screen.findByRole('button', { name: 'Reshare reply' }),
-      screen.getByRole('button', { name: 'Share reply' }),
+      await screen.findByRole('button', { name: 'Share reply' }),
     ]
 
     for (const button of actionButtons) {
       expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     }
+    
+    // Like, reply and share are the only actions in each row, so no Reshare buttons are left.
+    expect(document.querySelectorAll('.comment-card__actions button')).toHaveLength(3)
+    expect(document.querySelectorAll('.reply-preview__actions button')).toHaveLength(3)
   })
 })

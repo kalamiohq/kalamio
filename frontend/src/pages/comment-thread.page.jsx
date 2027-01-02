@@ -13,7 +13,7 @@ import Loader from "../components/loader.component";
 import AnimationWrapper from "../common/page-animation";
 import Avatar from "../components/Avatar";
 import Icon from "../components/Icon";
-import CommentCard from "../components/comment-card.component";
+import CommentCard, { shareLink } from "../components/comment-card.component";
 import CommentField from "../components/comment-field.component";
 import RightSidebar from "../components/right-sidebar.component";
 import NoDataMessage from "../components/nodata.component";
@@ -27,11 +27,6 @@ const focusCommentField = () => {
     field.click();
 };
 
-const copyCommentLink = (commentId) => {
-    navigator.clipboard.writeText(`${window.location.origin}/comment/${commentId}`)
-        .then(() => toast.success("Link copied"))
-        .catch(() => toast.error("Failed to copy link"));
-};
 
 // Action row for a comment shown as thread context (ancestors + the target comment).
 // Lives at module scope so its like state survives re-renders of the page.
@@ -74,7 +69,7 @@ const CommentActions = ({ comment, onLikesChange }) => {
                 <Icon name="chat_bubble_outline" />
                 <span>{comment.children?.length || 0}</span>
             </button>
-            <button className="comment-card__action-btn" onClick={() => copyCommentLink(comment._id)}>
+            <button className="comment-card__action-btn" onClick={() => shareLink(`${window.location.origin}/comment/${comment._id}`)}>
                 <Icon name="upload" />
             </button>
         </div>
@@ -286,11 +281,7 @@ const CommentThreadPage = () => {
                                     </button>
                                     <button
                                         className="comment-card__action-btn"
-                                        onClick={() => {
-                                            navigator.clipboard.writeText(`${window.location.origin}/blog/${blogContext.blog_id}`)
-                                                .then(() => toast.success("Link copied"))
-                                                .catch(() => toast.error("Failed to copy link"));
-                                        }}
+                                        onClick={() => shareLink(`${window.location.origin}/blog/${blogContext.blog_id}`)}
                                     >
                                         <Icon name="upload" />
                                     </button>
