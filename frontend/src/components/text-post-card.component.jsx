@@ -46,6 +46,10 @@ const TextPostCard = ({ content, author, onEdit }) => {
     const { data: voteData } = usePollVoteStatus(id);
     const voteMutation = useVotePoll();
     const [poll, setPoll] = useState(initialPoll);
+
+    useEffect(() => {
+        setPoll(initialPoll);
+    }, [initialPoll]);
     const hasVoted = voteData?.hasVoted || false;
     const selectedOption = voteData?.option_index ?? null;
     // Index of the option whose vote is currently in flight — gives the user feedback on a slow
@@ -123,8 +127,9 @@ const TextPostCard = ({ content, author, onEdit }) => {
         voteMutation.mutate(
             { blogId: id, optionIndex },
             {
-                onSuccess: (data) => {
-                    if (data?.poll) setPoll(data.poll);
+                onSuccess: (response) => {
+                    const updatedPoll = response?.data?.poll ?? response?.poll;
+                    if (updatedPoll) setPoll(updatedPoll);
                 },
                 onError: () => {
                     toast.error("Vote failed");
