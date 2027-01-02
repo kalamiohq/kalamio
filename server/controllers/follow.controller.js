@@ -166,10 +166,12 @@ export const getFollowers = async (req, res) => {
             .limit(maxLimit)
             .select("follower followedAt");
 
-        const results = followers.map(f => ({
-            ...f.follower.toObject(),
-            followedAt: f.followedAt
-        }));
+        const results = followers
+            .filter(f => f.follower)
+            .map(f => ({
+                ...f.follower.toObject(),
+                followedAt: f.followedAt
+            }));
 
         return res.status(200).json({ users: results });
 
@@ -220,10 +222,12 @@ export const getFollowing = async (req, res) => {
             .limit(maxLimit)
             .select("following followedAt");
 
-        const results = following.map(f => ({
-            ...f.following.toObject(),
-            followedAt: f.followedAt
-        }));
+        const results = following
+            .filter(f => f.following)
+            .map(f => ({
+                ...f.following.toObject(),
+                followedAt: f.followedAt
+            }));
 
         return res.status(200).json({ users: results });
 

@@ -12,6 +12,7 @@ vi.mock('../Schema/Follow.js', () => {
     }
     Follow.saved = [];
     Follow.findOne = vi.fn();
+    Follow.find = vi.fn();
     return { default: Follow };
 });
 
@@ -57,7 +58,7 @@ import Notification from '../Schema/Notification.js';
 import User from '../Schema/User.js';
 import { deliverNotificationEmail } from '../services/notification-email.service.js';
 import { emitNotification } from '../utils/notify.js';
-import { followUser } from './follow.controller.js';
+import { followUser, getFollowers, getFollowing } from './follow.controller.js';
 
 const FOLLOWER = '64b000000000000000000001';
 const TARGET = '64b000000000000000000002';
@@ -193,5 +194,102 @@ describe('followUser and blocks', () => {
 
         expect(res).toEqual({ statusCode: 404, body: { error: 'User not found' } });
         expectNoFollow();
+    });
+});
+
+describe('getFollowers and getFollowing with deleted users', () => {
+    const mockFollowQuery = (docs) => {
+        const chain = {
+            populate: vi.fn().mockReturnThis(),
+            sort: vi.fn().mockReturnThis(),
+            skip: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            select: vi.fn().mockResolvedValue(docs),
+        };
+        Follow.find.mockReturnValue(chain);
+        return chain;
+    };
+
+    const runList = async (handler, body) => {
+        let statusCode = 200;
+        let payload;
+        const res = {
+            status(code) {
+                statusCode = code;
+                return res;
+            },
+            json(data) {
+                payload = data;
+                return res;
+            },
+        };
+        await handler({ body }, res);
+        return { statusCode, body: payload };
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it('getFollowers skips Follow records whose populated follower is null', async () => {
+        const activeDate = new Date('2026-01-02T00:00:00Z');
+        mockFollowQuery([
+            {
+                follower: {
+                    toObject: () => ({
+                        _id: FOLLOWER,
+                        personal_info: { fullname: 'Ada Lovelace', username: 'ada', profile_img: '' },
+                    }),
+                },
+                followedAt: activeDate,
+            },
+            { follower: null, followedAt: new Date('2026-01-01T00:00:00Z') },
+        ]);
+
+        const res = await runList(getFollowers, { user_id: TARGET, page: 1 });
+
+        expect(res).toEqual({
+            statusCode: 200,
+            body: {
+                users: [
+                    {
+                        _id: FOLLOWER,
+                        personal_info: { fullname: 'Ada Lovelace', username: 'ada', profile_img: '' },
+                        followedAt: activeDate,
+                    },
+                ],
+            },
+        });
+    });
+
+    it('getFollowing skips Follow records whose populated following user is null', async () => {
+        const activeDate = new Date('2026-01-02T00:00:00Z');
+        mockFollowQuery([
+            { following: null, followedAt: new Date('2026-01-01T00:00:00Z') },
+            {
+                following: {
+                    toObject: () => ({
+                        _id: TARGET,
+                        personal_info: { fullname: 'Grace Hopper', username: 'grace', profile_img: '' },
+                    }),
+                },
+                followedAt: activeDate,
+            },
+        ]);
+
+        const res = await runList(getFollowing, { user_id: FOLLOWER, page: 1 });
+
+        expect(res).toEqual({
+            statusCode: 200,
+            body: {
+                users: [
+                    {
+                        _id: TARGET,
+                        personal_info: { fullname: 'Grace Hopper', username: 'grace', profile_img: '' },
+                        followedAt: activeDate,
+                    },
+                ],
+            },
+        });
     });
 });
