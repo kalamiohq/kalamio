@@ -126,7 +126,7 @@ const AnalyticsPage = () => {
                 )}
 
                 {/* Follower Growth */}
-                {growth?.length > 0 && (
+                {maxGrowth > 0 && (
                     <div className="analytics__section">
                         <h2 className="analytics__section-title">
                             <Icon name="group_add" className="text-brand" />
@@ -137,7 +137,11 @@ const AnalyticsPage = () => {
                                 <div key={i} className="analytics__growth-bar-wrap">
                                     <div
                                         className="analytics__growth-bar"
-                                        style={{ height: `${maxGrowth > 0 ? (g.count / maxGrowth) * 100 : 0}%` }}
+                                        style={{
+                                            height: `${(g.count / maxGrowth) * 100}%`,
+                                            // The class sets a minimum height; an empty month must have none.
+                                            ...(g.count === 0 && { minHeight: 0 }),
+                                        }}
                                     />
                                     <span className="analytics__growth-count">{g.count}</span>
                                     <span className="analytics__growth-label">{formatMonth(g.month)}</span>

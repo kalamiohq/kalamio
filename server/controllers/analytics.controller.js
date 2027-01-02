@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Post from '../Schema/Post.js';
 import User from '../Schema/User.js';
 import Follow from '../Schema/Follow.js';
+import { fillMonths, getWindowStart } from '../utils/follower-growth.js';
 
 /**
  * POST /api/v1/analytics/overview
@@ -65,23 +66,23 @@ export const getTopPosts = async (req, res) => {
 
 /**
  * POST /api/v1/analytics/follower-growth
- * Get follower growth data for the last 6 months, grouped by month.
+ * Get follower growth data for this month and the five before it (UTC).
+ * Months without follows are returned with a count of 0.
  */
 export const getFollowerGrowth = async (req, res) => {
     try {
         const user_id = req.user;
 
-        const sixMonthsAgo = new Date();
-        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+        // One clock reading, so the query and the filled months can't disagree.
+        const now = new Date();
 
         const growth = await Follow.aggregate([
-            { $match: { following: new mongoose.Types.ObjectId(user_id), followedAt: { $gte: sixMonthsAgo } } },
-            { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$followedAt' } }, count: { $sum: 1 } } },
-            { $sort: { _id: 1 } }
+            { $match: { following: new mongoose.Types.ObjectId(user_id), followedAt: { $gte: getWindowStart(now) } } },
+            { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$followedAt' } }, count: { $sum: 1 } } }
         ]);
 
         return res.status(200).json({
-            growth: growth.map(g => ({ month: g._id, count: g.count }))
+            growth: fillMonths(growth, now)
         });
 
     } catch (err) {
