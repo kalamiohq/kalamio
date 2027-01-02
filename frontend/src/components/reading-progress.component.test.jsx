@@ -393,14 +393,72 @@ describe("ReadingProgress", () => {
         expect(icon).toHaveClass("lucide-list");
     });
 
-    it("draws one resting tick per section and lists every title in the panel", () => {
+    it("shows section names on wide screens and hides resting ticks", () => {
         render(<SectionHarness />);
-
         const nav = navIndicator();
-        expect(nav.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
+        const ticks = nav.querySelector('[aria-hidden="true"]');
+        expect(ticks.children).toHaveLength(3);
+        const panel = nav.querySelector(".absolute");
+        expect(ticks).toHaveClass("xl:hidden");
+        expect(panel).toHaveClass("xl:opacity-100");
+        expect(panel).toHaveClass("xl:pointer-events-auto");
+        expect(panel).toHaveClass("xl:w-[180px]");
+        expect(panel).toHaveClass("2xl:w-[260px]");
+
         ["Intro", "Setup", "Usage"].forEach((heading) => {
             expect(within(nav).getByRole("button", { name: heading })).toHaveTextContent(heading);
         });
+    });
+
+    it("scrolls the desktop TOC panel to keep the active section in view", () => {
+        render(<SectionHarness />);
+        const nav = navIndicator();
+        const panel = nav.querySelector("[data-toc-panel]");
+        const intro = screen.getByRole("heading", { name: "Intro" });
+        const setup = screen.getByRole("heading", { name: "Setup" });
+        const usage = screen.getByRole("heading", { name: "Usage" });
+        const introButton = within(nav).getByRole("button", { name: "Intro" });
+        const setupButton = within(nav).getByRole("button", { name: "Setup" });
+        const usageButton = within(nav).getByRole("button", { name: "Usage" });
+
+        Object.defineProperty(panel, "clientHeight", { value: 100, configurable: true });
+        panel.scrollTop = 0;
+
+        Object.defineProperty(introButton, "offsetTop", { value: 0, configurable: true });
+        Object.defineProperty(introButton, "offsetHeight", { value: 40, configurable: true });
+        Object.defineProperty(setupButton, "offsetTop", { value: 120, configurable: true });
+        Object.defineProperty(setupButton, "offsetHeight", { value: 40, configurable: true });
+        Object.defineProperty(usageButton, "offsetTop", { value: 160, configurable: true });
+        Object.defineProperty(usageButton, "offsetHeight", { value: 40, configurable: true });
+
+        // Start on "Intro" (mocked getBoundingClientRect defaults to top: 0, so mount activates "Usage").
+        setHeadingTop(intro, 40);
+        setHeadingTop(setup, 400);
+        setHeadingTop(usage, 900);
+        fireEvent.scroll(window);
+        flushRaf();
+        expect(introButton).toHaveAttribute("aria-current", "location");
+        expect(panel.scrollTop).toBe(0);
+
+        // Active button below the visible area (0..100) scrolls panel down to show it (100..200).
+        setHeadingTop(intro, -900);
+        setHeadingTop(setup, -500);
+        setHeadingTop(usage, 40);
+        fireEvent.scroll(window);
+        flushRaf();
+
+        expect(usageButton).toHaveAttribute("aria-current", "location");
+        expect(panel.scrollTop).toBe(100);
+
+        // Active button already inside the visible area (100..200) does not change scrollTop.
+        setHeadingTop(intro, -500);
+        setHeadingTop(setup, 40);
+        setHeadingTop(usage, 900);
+        fireEvent.scroll(window);
+        flushRaf();
+
+        expect(setupButton).toHaveAttribute("aria-current", "location");
+        expect(panel.scrollTop).toBe(100);
     });
 
     it("indents level 3 headings in the panel and the sheet", () => {

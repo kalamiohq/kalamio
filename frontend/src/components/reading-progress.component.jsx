@@ -56,6 +56,19 @@ const ReadingProgress = ({ targetRef, contentRef, resetKey, content }) => {
     const [sheetOpen, setSheetOpen] = useState(false);
 
     const hasSections = sections.length >= 2;
+    // Keep the active section visible inside the independently scrollable desktop TOC.
+    useEffect(() => {
+        const panel = indicatorRef.current?.querySelector("[data-toc-panel]");
+        const activeButton = panel?.querySelector('[aria-current="location"]');
+        if (!panel || !activeButton) return;
+        const buttonTop = activeButton.offsetTop;
+        const buttonBottom = buttonTop + activeButton.offsetHeight;
+        if (buttonTop < panel.scrollTop) {
+            panel.scrollTop = buttonTop;
+        } else if (buttonBottom > panel.scrollTop + panel.clientHeight) {
+            panel.scrollTop = buttonBottom - panel.clientHeight;
+        }
+    }, [activeIndex, sections]);
 
     // Collect the headings rendered inside the article body. Refs to the elements are kept so we can
     // scroll to them without writing ids into the saved article content.
@@ -272,11 +285,11 @@ const ReadingProgress = ({ targetRef, contentRef, resetKey, content }) => {
                 <nav
                     ref={indicatorRef}
                     aria-label="Article sections"
-                    className="group/toc fixed top-1/2 right-[32px] z-50 hidden -translate-y-1/2 lg:block"
+                    className="group/toc fixed top-1/2 right-[32px] z-50 hidden -translate-y-1/2 lg:block xl:right-[24px]"
                 >
                     <div
                         aria-hidden="true"
-                        className="flex flex-col items-end gap-[12px] py-[8px] pl-[12px] transition-opacity duration-100 ease-out motion-reduce:transition-none group-hover/toc:opacity-0 group-has-[:focus-visible]/toc:opacity-0"
+                        className="flex flex-col items-end gap-[12px] py-[8px] pl-[12px] transition-opacity duration-100 ease-out motion-reduce:transition-none group-hover/toc:opacity-0 group-has-[:focus-visible]/toc:opacity-0 xl:hidden"
                     >
                         {sections.map((section, index) => (
                             <span
@@ -286,7 +299,7 @@ const ReadingProgress = ({ targetRef, contentRef, resetKey, content }) => {
                         ))}
                     </div>
                     {/* -right-[15px] keeps the panel's ticks exactly over the resting ticks. */}
-                    <div className="pointer-events-none absolute -right-[15px] top-1/2 flex max-h-[80vh] w-[300px] -translate-y-1/2 translate-x-[8px] flex-col gap-[2px] overflow-y-auto rounded-[16px] border border-border bg-white p-[10px] opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.10)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none group-hover/toc:pointer-events-auto group-hover/toc:translate-x-0 group-hover/toc:opacity-100 group-has-[:focus-visible]/toc:pointer-events-auto group-has-[:focus-visible]/toc:translate-x-0 group-has-[:focus-visible]/toc:opacity-100">
+                    <div data-toc-panel className="pointer-events-none absolute -right-[15px] top-1/2 flex max-h-[80vh] w-[300px] -translate-y-1/2 translate-x-[8px] flex-col gap-[2px] overflow-y-auto rounded-[16px] border border-border bg-white p-[10px] opacity-0 shadow-[0_16px_40px_rgba(0,0,0,0.10)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none group-hover/toc:pointer-events-auto group-hover/toc:translate-x-0 group-hover/toc:opacity-100 group-has-[:focus-visible]/toc:pointer-events-auto group-has-[:focus-visible]/toc:translate-x-0 group-has-[:focus-visible]/toc:opacity-100 xl:w-[180px] 2xl:w-[260px] xl:translate-x-0 xl:opacity-100 xl:group-hover/toc:opacity-100 xl:group-has-[:focus-visible]/toc:opacity-100 xl:pointer-events-auto">
                         {sections.map((section, index) => {
                             const isActive = index === activeIndex;
                             return (
