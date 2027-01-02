@@ -293,4 +293,104 @@ describe('createTextPost (edit poll behavior)', () => {
       }),
     )
   })
+
+  it('unsets poll when removing a poll that has no votes yet', async () => {
+    const storedPoll = {
+      question: 'Best language?',
+      options: [
+        { text: 'JavaScript', votes: 0 },
+        { text: 'Python', votes: 0 },
+      ],
+      total_votes: 0,
+    }
+
+    TextPost.findOne.mockResolvedValue({
+      blog_id: 'tp-123',
+      author: 'author-1',
+      draft: false,
+      poll: storedPoll,
+    })
+    TextPost.findOneAndUpdate.mockResolvedValue({ blog_id: 'tp-123' })
+
+    const req = {
+      user: 'author-1',
+      body: {
+        id: 'tp-123',
+        text_content: 'Removed poll',
+        poll: null,
+      },
+    }
+    const res = mockRes()
+
+    createTextPost(req, res)
+
+    await vi.waitFor(() => {
+      expect(res.status).toHaveBeenCalledWith(200)
+      expect(res.json).toHaveBeenCalledWith({ id: 'tp-123' })
+    })
+
+    expect(TextPost.findOneAndUpdate).toHaveBeenCalledTimes(1)
+    const [filter, updateData] = TextPost.findOneAndUpdate.mock.calls[0]
+    expect(filter).toEqual({
+      blog_id: 'tp-123',
+      author: 'author-1',
+      'poll.total_votes': { $not: { $gt: 0 } },
+      'poll.options': { $not: { $elemMatch: { votes: { $gt: 0 } } } },
+    })
+    expect(updateData).toMatchObject({
+      text_content: 'Removed poll',
+      edited: true,
+      $unset: { poll: 1 },
+    })
+    expect(updateData).not.toHaveProperty('poll')
+  })
+
+  it('returns 409 when a vote lands before the poll is unset', async () => {
+    TextPost.findOne.mockResolvedValue({
+      blog_id: 'tp-123',
+      author: 'author-1',
+      draft: false,
+      poll: { question: 'Q?', options: [{ text: 'A', votes: 0 }, { text: 'B', votes: 0 }], total_votes: 0 },
+    })
+    TextPost.findOneAndUpdate.mockResolvedValue(null)
+
+    const req = { user: 'author-1', body: { id: 'tp-123', text_content: 'Removed poll', poll: null } }
+    const res = mockRes()
+
+    createTextPost(req, res)
+
+    await vi.waitFor(() => {
+      expect(res.status).toHaveBeenCalledWith(409)
+    })
+  })
+
+  it('does not add $unset when editing a post that has no poll', async () => {
+    TextPost.findOne.mockResolvedValue({
+      blog_id: 'tp-123',
+      author: 'author-1',
+      draft: false,
+    })
+    TextPost.findOneAndUpdate.mockResolvedValue({ blog_id: 'tp-123' })
+
+    const req = {
+      user: 'author-1',
+      body: {
+        id: 'tp-123',
+        text_content: 'Edited text only',
+        poll: null,
+      },
+    }
+    const res = mockRes()
+
+    createTextPost(req, res)
+
+    await vi.waitFor(() => {
+      expect(res.status).toHaveBeenCalledWith(200)
+      expect(res.json).toHaveBeenCalledWith({ id: 'tp-123' })
+    })
+
+    const [, updateData] = TextPost.findOneAndUpdate.mock.calls[0]
+    expect(updateData).not.toHaveProperty('poll')
+    expect(updateData).not.toHaveProperty('$unset')
+  })
 })
