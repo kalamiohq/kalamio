@@ -25,20 +25,18 @@ export const getNotifications = (req, res) => {
 
     let user_id = req.user;
 
-    let { page, filter, deletedDocCount } = req.body;
+    let { page = 1, filter, deletedDocCount = 0 } = req.body;
 
     let maxLimit = 10;
 
     let findQuery = { notification_for: user_id, user: { $ne: user_id } }
 
-    let skipDocs = (page - 1) * maxLimit;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const deletedCount = Math.max(0, parseInt(deletedDocCount, 10) || 0);
+    let skipDocs = Math.max(0, (pageNum - 1) * maxLimit - deletedCount);
 
     if(filter != 'all'){
         findQuery.type = filter;
-    }
-
-    if(deletedDocCount){
-        skipDocs -= deletedDocCount;
     }
 
     Notification.find(findQuery)
