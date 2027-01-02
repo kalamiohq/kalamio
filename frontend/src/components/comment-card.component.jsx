@@ -414,7 +414,7 @@ const CommentCardContent = ({ index, commentData, isTextPost = false, onReplyDel
                                 <Icon name="chat_bubble_outline" />
                                 <span>{reply.children?.length || ""}</span>
                             </button>
-                            <button className="comment-card__action-btn" aria-label="Share reply" onClick={(e) => handleShare (e, reply._id)}>
+                            <button className="comment-card__action-btn" aria-label="Share reply" onClick={(e) => handleShare (e, reply._id || _id)}>
                                 <Icon name="upload" />
                             </button>
                         </div>
