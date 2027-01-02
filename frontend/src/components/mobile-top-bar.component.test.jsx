@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { UserContext } from '../App'
@@ -11,6 +11,11 @@ import i18n from '../i18n'
 import MobileTopBar from './mobile-top-bar.component'
 
 const activeClients = []
+
+const NavigateToYou = () => {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate('/dashboard')}>Go to You</button>
+}
 
 const renderTopBar = (userAuth = {}, initialEntry = '/') => {
   const queryClient = new QueryClient({
@@ -22,9 +27,10 @@ const renderTopBar = (userAuth = {}, initialEntry = '/') => {
     queryClient,
     ...render(
       <QueryClientProvider client={queryClient}>
-        <UserContext.Provider value={{ userAuth, setUserAuth: () => {} }}>
+        <UserContext.Provider value={{ userAuth, setUserAuth: () => { } }}>
           <MemoryRouter initialEntries={[initialEntry]}>
             <MobileTopBar />
+            <NavigateToYou />
           </MemoryRouter>
         </UserContext.Provider>
       </QueryClientProvider>,
@@ -109,5 +115,19 @@ describe('MobileTopBar', () => {
     expect(
       await screen.findByRole('button', { name: 'मेरे ब्लॉग' }),
     ).toBeInTheDocument()
+  })
+
+  it('closes the search bar when navigating to another page', async () => {
+    const user = userEvent.setup()
+    renderTopBar({})
+
+    await user.click(screen.getByRole('button', { name: 'Open search' }))
+    expect(await screen.findByPlaceholderText('Search')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Go to You' }))
+
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText('Search')).toBeNull()
+    })
   })
 })
