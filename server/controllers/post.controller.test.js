@@ -32,6 +32,9 @@ vi.mock('../Schema/Like.js', () => ({
 vi.mock('../Schema/Comment.js', () => ({
   default: { deleteMany: vi.fn() },
 }))
+vi.mock('../Schema/Collection.js', () => ({
+  default: { updateMany: vi.fn() },
+}))
 vi.mock('../config/s3.js', () => ({ deleteMultipleFromS3: vi.fn() }))
 vi.mock('../utils/notify.js', () => ({ emitNotification: vi.fn(), emitBlogUpdate: vi.fn() }))
 vi.mock('../services/notification-email.service.js', async importOriginal => ({
@@ -44,6 +47,7 @@ import User from '../Schema/User.js'
 import Notification from '../Schema/Notification.js'
 import Like from '../Schema/Like.js'
 import Comment from '../Schema/Comment.js'
+import Collection from '../Schema/Collection.js'
 import { emitNotification, emitBlogUpdate } from '../utils/notify.js'
 import { deliverNotificationEmail } from '../services/notification-email.service.js'
 import { getPostActivity, deletePost, likePost } from './post.controller.js'
@@ -103,6 +107,7 @@ describe('deletePost', () => {
     Notification.deleteMany.mockResolvedValue({})
     Like.deleteMany.mockResolvedValue({})
     Comment.deleteMany.mockResolvedValue({})
+    Collection.updateMany.mockResolvedValue({})
   })
 
   it('waits for the author post count update before responding', async () => {
@@ -138,6 +143,28 @@ describe('deletePost', () => {
     resolve({})
 
     await vi.waitFor(() => {
+      expect(res.status).toHaveBeenCalledWith(200)
+      expect(res.json).toHaveBeenCalledWith({ status: 'done' })
+    })
+  })
+
+  it.each([
+    ['draft article', { _id: 'post-draft', type: 'blog', draft: true }],
+    ['short post', { _id: 'post-short', type: 'text_post', draft: false }],
+  ])('does not decrement account_info.total_posts when deleting a %s', async (_label, doc) => {
+    Post.findOneAndUpdate.mockResolvedValue(doc)
+    User.findOneAndUpdate.mockResolvedValue({})
+
+    const req = { user: 'author-1', body: { blog_id: 'test-post' } }
+    const res = mockRes()
+
+    deletePost(req, res)
+
+    await vi.waitFor(() => {
+      expect(User.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: 'author-1' },
+        { $pull: { blogs: doc._id } },
+      )
       expect(res.status).toHaveBeenCalledWith(200)
       expect(res.json).toHaveBeenCalledWith({ status: 'done' })
     })
