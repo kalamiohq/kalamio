@@ -110,8 +110,10 @@ export const createTextPost = async (req, res) => {
                 // Leave updateData.poll unset to preserve concurrent votes.
             } else if (existingPost.poll && pollHasVotes(existingPost.poll)) {
                 return res.status(400).json({ error: "Cannot edit a poll after votes have been cast" });
-            } else {
-                updateData.poll = poll || undefined;
+            } else if (poll) {
+                updateData.poll = poll;
+            } else if (existingPost.poll) {
+                updateData.$unset = { poll: 1 };
             }
 
             // If publishing a draft, update publishedAt to now
