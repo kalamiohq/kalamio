@@ -393,11 +393,17 @@ describe("ReadingProgress", () => {
         expect(icon).toHaveClass("lucide-list");
     });
 
-    it("draws one resting tick per section and lists every title in the panel", () => {
+    it("shows section names on wide screens and hides resting ticks", () => {
         render(<SectionHarness />);
-
         const nav = navIndicator();
-        expect(nav.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
+        const ticks = nav.querySelector('[aria-hidden="true"]');
+        expect(ticks.children).toHaveLength(3);
+        const panel = nav.querySelector(".absolute");
+        expect(ticks).toHaveClass("xl:hidden");
+        expect(panel).toHaveClass("xl:opacity-100");
+        expect(panel).toHaveClass("xl:pointer-events-auto");
+        expect(panel).toHaveClass("xl:w-[260px]");
+
         ["Intro", "Setup", "Usage"].forEach((heading) => {
             expect(within(nav).getByRole("button", { name: heading })).toHaveTextContent(heading);
         });
