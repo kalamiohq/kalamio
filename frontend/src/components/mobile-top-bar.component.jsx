@@ -20,7 +20,7 @@ const MobileTopBar = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const navigate = useNavigate();
     const location = useLocation();
-    
+
     // Check if we are inside a section of the "You" hub (dashboard or settings)
     const isSubPage = location.pathname.startsWith("/dashboard") || location.pathname.startsWith("/settings");
 
@@ -28,22 +28,22 @@ const MobileTopBar = () => {
     const getPageTitle = () => {
         const path = location.pathname;
 
-    if (path.includes("/dashboard/blogs")) return t("navigation.myBlogs");
-    if (path.includes("/dashboard/drafts")) return t("navigation.drafts");
-    if (path.includes("/dashboard/bookmarks")) return t("navigation.collections");
-    if (path.includes("/dashboard/notifications")) return t("navigation.activity");
-    if (path.includes("/dashboard/publications")) return t("navigation.publications");
-    if (path.includes("/dashboard/analytics")) return t("navigation.analytics");
-    if (path.includes("/settings/language")) return t("settings.language.pageTitle");
-    if (path.includes("/settings/profile")) return t("settingsNav.profile");
-    if (path.includes("/settings/edit-profile")) return t("settingsNav.editProfile");
-    if (path.includes("/settings/change-password")) return t("settingsNav.changePassword");
-    if (path.includes("/settings/notification-preferences")) return t("settingsNav.notifications");
-    if (path.includes("/settings/blocked-users")) return t("settingsNav.blockedUsers");
-    if (path.includes("/settings/privacy")) return t("settingsNav.privacy");
-    if (path.includes("/settings/account")) return t("settingsNav.account");
+        if (path.includes("/dashboard/blogs")) return t("navigation.myBlogs");
+        if (path.includes("/dashboard/drafts")) return t("navigation.drafts");
+        if (path.includes("/dashboard/bookmarks")) return t("navigation.collections");
+        if (path.includes("/dashboard/notifications")) return t("navigation.activity");
+        if (path.includes("/dashboard/publications")) return t("navigation.publications");
+        if (path.includes("/dashboard/analytics")) return t("navigation.analytics");
+        if (path.includes("/settings/language")) return t("settings.language.pageTitle");
+        if (path.includes("/settings/profile")) return t("settingsNav.profile");
+        if (path.includes("/settings/edit-profile")) return t("settingsNav.editProfile");
+        if (path.includes("/settings/change-password")) return t("settingsNav.changePassword");
+        if (path.includes("/settings/notification-preferences")) return t("settingsNav.notifications");
+        if (path.includes("/settings/blocked-users")) return t("settingsNav.blockedUsers");
+        if (path.includes("/settings/privacy")) return t("settingsNav.privacy");
+        if (path.includes("/settings/account")) return t("settingsNav.account");
 
-    return t("navigation.back");
+        return t("navigation.back");
     };
 
     // Listen for search-open event from bottom tab bar
@@ -52,6 +52,12 @@ const MobileTopBar = () => {
         window.addEventListener("open-mobile-search", handler);
         return () => window.removeEventListener("open-mobile-search", handler);
     }, []);
+    // Close search when navigating to another page: this bar stays
+    // mounted across routes, so search state would otherwise survive
+    useEffect(() => {
+        setSearchOpen(false);
+        setSearchQuery("");
+    }, [location.pathname]);
 
     const handleSearchKeyDown = (e) => {
         if (e.keyCode === 13 && searchQuery.length) {
